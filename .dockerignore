@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+.cache
+**/node_modules
+**/.next
+**/dist
+**/.tanstack
+.backup
+**/__pycache__
+artifacts
+.turbo
