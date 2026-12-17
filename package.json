@@ -1,0 +1,18 @@
+{
+  "name": "bugpilot",
+  "private": true,
+  "packageManager": "pnpm@11.2.2",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "biome check . && uv run ruff check .",
+    "format": "biome check --write . && uv run ruff format .",
+    "typecheck": "turbo typecheck && uv run pyright",
+    "test": "pnpm --filter @bugpilot/web test && uv run pytest",
+    "contracts": "uv run python infrastructure/scripts/export_openapi.py && pnpm --filter @bugpilot/web contracts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
+    "turbo": "^2.0.0"
+  }
+}
