@@ -1,0 +1,31 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!**/.cache",
+      "!.github/modernize",
+      "!**/.turbo",
+      "!REQ.md",
+      "!pnpm-lock.yaml",
+      "!**/pytest-cache-files-*",
+      "!**/.pytest_cache",
+      "!**/.hypothesis",
+      "!**/.ruff_cache",
+      "!**/generated",
+      "!**/vendor",
+      "!**/.next",
+      "!**/dist",
+      "!**/.tanstack",
+      "!**/.backup",
+      "!**/routeTree.gen.ts",
+      "!**/node_modules",
+      "!**/.venv",
+      "!**/artifacts"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space" },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } }
+}
