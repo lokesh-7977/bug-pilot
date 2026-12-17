@@ -1,0 +1,13 @@
+[project]
+name = "bugpilot-cli"
+version = "0.1.0"
+description = "Run BugPilot from a terminal, a CI job or a coding agent"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.28", "mcp>=2"]
+
+[project.scripts]
+bugpilot = "bugpilot_cli.main:entry"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
