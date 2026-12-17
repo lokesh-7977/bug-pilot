@@ -1,0 +1,61 @@
+name: checks
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bugpilot
+          POSTGRES_PASSWORD: bugpilot
+          POSTGRES_DB: bugpilot_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U bugpilot" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.2.2 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { version: 0.11.28, python-version: "3.12" }
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --frozen --all-packages
+      - run: uv run playwright install --with-deps chromium
+        env: { PLAYWRIGHT_BROWSERS_PATH: .cache/browsers }
+      - run: pnpm contracts
+      - run: git diff --exit-code -- apps/web/generated
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm --filter @bugpilot/web test
+      - run: uv run bugpilot eval run --dataset smoke --output eval-smoke.json
+      - if: github.event_name == 'schedule'
+        run: uv run bugpilot eval run --dataset validation --output eval-validation.json
+      - if: github.event_name == 'workflow_dispatch'
+        run: uv run bugpilot eval run --dataset holdout --output eval-holdout.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-smoke
+          path: eval-*.json
+          retention-days: 30
+      - run: uv run pytest --junitxml=artifacts/test-results.xml
+        env:
+          BUGPILOT_TEST_DATABASE_URL: postgresql+psycopg://bugpilot:bugpilot@localhost:5432/bugpilot_test
+          BUGPILOT_TEST_REDIS_URL: redis://localhost:6379/15
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: artifacts/test-results.xml
