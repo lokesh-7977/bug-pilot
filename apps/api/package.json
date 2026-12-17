@@ -1,0 +1,7 @@
+{
+  "name": "@bugpilot/api",
+  "private": true,
+  "scripts": {
+    "dev": "uv run --directory ../.. uvicorn bugpilot_api.main:app --host 127.0.0.1 --port 8000"
+  }
+}
