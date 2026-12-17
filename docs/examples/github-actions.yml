@@ -1,0 +1,44 @@
+# Run saved BugPilot tests for every pull request.
+# Copy to .github/workflows/bugpilot.yml. BUGPILOT_URL has to be reachable from the runner, and
+# BugPilot has to reach the site it tests.
+name: BugPilot
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write # the check on the commit
+  pull-requests: write # the comment. Remove together with --github-comment
+
+concurrency:
+  group: bugpilot-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Pull requests from forks have no access to secrets.
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The repository that contains BugPilot, for its command line.
+          repository: your-organisation/bugpilot
+          path: bugpilot
+      - uses: astral-sh/setup-uv@v6
+      - name: Run the smoke suite
+        env:
+          BUGPILOT_URL: ${{ vars.BUGPILOT_URL }}
+          BUGPILOT_TOKEN: ${{ secrets.BUGPILOT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >
+          uvx --from ./bugpilot/apps/cli bugpilot test "Shop"
+          --suite "Smoke test" --environment Staging --allow-writes
+          --junit results/bugpilot.xml --github --github-comment
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bugpilot
+          path: results
