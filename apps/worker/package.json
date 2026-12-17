@@ -1,0 +1,7 @@
+{
+  "name": "@bugpilot/worker",
+  "private": true,
+  "scripts": {
+    "dev": "uv run --directory ../.. celery -A bugpilot_worker.main:app worker --pool=solo --loglevel=INFO"
+  }
+}
