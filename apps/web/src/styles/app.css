@@ -1,0 +1,232 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/newsreader";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Tokens. Components only use the names below, so a theme is one block of values. */
+:root {
+  color-scheme: light;
+  --canvas: #fbfbf9;
+  --surface: #ffffff;
+  --tint: #eff0eb;
+  --ink: #151916;
+  --ink-2: #4f5750;
+  --ink-3: #626862;
+  --line: rgb(21 25 22 / 0.09);
+  --line-strong: rgb(21 25 22 / 0.2);
+  --dots: rgb(21 25 22 / 0.13);
+  --accent: #1f6a75;
+  --accent-wash: #e6f0f0;
+  --focus: rgb(10 124 139 / 0.6);
+  --solid: #151916;
+  --solid-ink: #ffffff;
+  --solid-hover: #2b322d;
+
+  --pass: #1f9d6b;
+  --fail: #b91c3a;
+  --blocked: #c98500;
+  --running: #2f7fc1;
+  --idle: #9a9e99;
+  --fail-ink: #a3152f;
+  --fail-wash: #fbeef0;
+  --blocked-wash: #fbf4e4;
+  --pass-wash: #e9f6f0;
+  --running-wash: #eaf3fa;
+
+  --raised: 0 1px 2px rgb(16 17 18 / 0.05), 0 0 0 1px var(--line);
+  --floating:
+    0 12px 32px rgb(16 17 18 / 0.12), 0 2px 6px rgb(16 17 18 / 0.06),
+    0 0 0 1px var(--line);
+
+  /* The sidebar stays dark in both themes. */
+  --rail: #131513;
+  --rail-raised: #222622;
+  --rail-line: rgb(255 255 255 / 0.09);
+  --rail-ink: #f1f3f0;
+  --rail-ink-2: #a9b0aa;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #141715;
+  --surface: #1b1f1c;
+  --tint: #262b27;
+  --ink: #f1f3f0;
+  --ink-2: #b9c0ba;
+  --ink-3: #929a93;
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.22);
+  --dots: rgb(255 255 255 / 0.12);
+  --accent: #7cc4cf;
+  --accent-wash: #1d3236;
+  --focus: rgb(124 196 207 / 0.7);
+  --solid: #f1f3f0;
+  --solid-ink: #151916;
+  --solid-hover: #d6dad5;
+
+  --pass: #2fb083;
+  --fail: #d6405a;
+  --blocked: #c48a1a;
+  --running: #4a9bdd;
+  --idle: #7c837d;
+  --fail-ink: #f3929f;
+  --fail-wash: #35212a;
+  --blocked-wash: #332a18;
+  --pass-wash: #1b3229;
+  --running-wash: #1c2c3a;
+
+  --raised: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px var(--line);
+  --floating: 0 16px 40px rgb(0 0 0 / 0.5), 0 0 0 1px var(--line-strong);
+  --rail: #0d0f0e;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-tint: var(--tint);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-wash: var(--accent-wash);
+  --color-solid: var(--solid);
+  --color-solid-ink: var(--solid-ink);
+  --color-solid-hover: var(--solid-hover);
+  --color-pass: var(--pass);
+  --color-pass-wash: var(--pass-wash);
+  --color-fail: var(--fail);
+  --color-fail-ink: var(--fail-ink);
+  --color-fail-wash: var(--fail-wash);
+  --color-blocked: var(--blocked);
+  --color-blocked-wash: var(--blocked-wash);
+  --color-running: var(--running);
+  --color-running-wash: var(--running-wash);
+  --color-idle: var(--idle);
+  --color-rail: var(--rail);
+  --color-rail-raised: var(--rail-raised);
+  --color-rail-line: var(--rail-line);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-ink-2: var(--rail-ink-2);
+
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  --shadow-raised: var(--raised);
+  --shadow-floating: var(--floating);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+  button:not(:disabled),
+  summary,
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-wash);
+    color: var(--ink);
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+  .dotted {
+    background-image: radial-gradient(var(--dots) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+}
+
+@keyframes glyph {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* A click or a filled-in field in the live browser. */
+@keyframes press {
+  from {
+    opacity: 1;
+    scale: 0.25;
+  }
+  to {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+@keyframes drawer {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+/* biome-ignore-start lint/complexity/noImportantStyles: must win over every component style */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: must win over every component style */
