@@ -1,0 +1,7 @@
+{
+  "name": "@bugpilot/dispatcher",
+  "private": true,
+  "scripts": {
+    "dev": "uv run --directory ../.. python -m bugpilot_worker.dispatcher"
+  }
+}
