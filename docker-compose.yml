@@ -1,0 +1,227 @@
+# Local development stack for one trusted operator. Every published port binds to loopback only.
+x-python: &python
+  image: bugpilot-python:local
+  build:
+    context: .
+    dockerfile: infrastructure/docker/python.Dockerfile
+    target: runtime
+  env_file: .env
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [data]
+
+x-environment: &environment
+  DATABASE_URL: postgresql+psycopg://bugpilot:bugpilot@postgres:5432/bugpilot
+  REDIS_URL: redis://redis:6379/0
+  QDRANT_URL: http://qdrant:6333
+  # Every site may be tested. To limit it, list addresses separated by commas.
+  ALLOWED_ORIGINS: "*"
+  ARTIFACT_DIR: /data/artifacts
+  SESSION_STATE_DIR: /data/sessions
+  # .env points at a workspace-local browser cache that does not exist inside the image.
+  PLAYWRIGHT_BROWSERS_PATH: /opt/browsers
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: bugpilot
+      POSTGRES_PASSWORD: bugpilot
+      POSTGRES_DB: bugpilot
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    networks: [data]
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bugpilot"]
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    networks: [data]
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+  qdrant:
+    # Keep within one minor version of the qdrant-client release pinned in uv.lock.
+    image: qdrant/qdrant:v1.20.1
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: ["qdrant_storage:/qdrant/storage"]
+    networks: [data]
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/6333"]
+      interval: 5s
+      retries: 10
+  migrate:
+    <<: *python
+    environment: *environment
+    command: ["python", "infrastructure/scripts/migrate.py"]
+    depends_on:
+      postgres: { condition: service_healthy }
+  api:
+    <<: *python
+    environment: *environment
+    command:
+      [
+        "uvicorn",
+        "bugpilot_api.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["artifacts:/data/artifacts", "sessions:/data/sessions"]
+    restart: on-failure
+    mem_limit: 1g
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)
+      interval: 10s
+      retries: 6
+      start_period: 20s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      qdrant: { condition: service_healthy }
+  worker:
+    <<: *python
+    environment: *environment
+    command:
+      [
+        "celery",
+        "-A",
+        "bugpilot_worker.main:app",
+        "worker",
+        "--concurrency=1",
+        "--loglevel=INFO",
+      ]
+    shm_size: 1gb
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 512
+    # Celery finishes the current run on SIGTERM. A run that takes longer is interrupted, and its
+    # expired lease is then reported by the dispatcher instead of being replayed.
+    stop_grace_period: 30s
+    volumes: ["artifacts:/data/artifacts", "sessions:/data/sessions"]
+    # The only service attached to the tested application.
+    networks: [data, target]
+    restart: on-failure
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      qdrant: { condition: service_healthy }
+      demo: { condition: service_healthy }
+  evaluator:
+    image: bugpilot-python:local
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    networks: [data]
+    command: ["celery", "-A", "bugpilot_evals.worker:app", "worker", "-Q", "evaluations", "--concurrency=1", "--loglevel=WARNING"]
+    volumes:
+      - ./evals/src/bugpilot_evals/datasets/holdout:/app/evals/src/bugpilot_evals/datasets/holdout:ro
+    mem_limit: 512m
+    restart: on-failure
+    depends_on:
+      redis: { condition: service_healthy }
+  dispatcher:
+    <<: *python
+    environment: *environment
+    command: ["python", "-m", "bugpilot_worker.dispatcher"]
+    # Needed for artifact retention.
+    volumes: ["artifacts:/data/artifacts"]
+    mem_limit: 512m
+    restart: on-failure
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+  # docker compose run --rm --build tests
+  tests:
+    profiles: [tests]
+    image: bugpilot-tests:local
+    build:
+      context: .
+      dockerfile: infrastructure/docker/python.Dockerfile
+      target: tests
+    init: true
+    shm_size: 1gb
+    networks: [data]
+    environment:
+      BUGPILOT_TEST_DATABASE_URL: postgresql+psycopg://bugpilot:bugpilot@postgres:5432/bugpilot_test
+      BUGPILOT_TEST_REDIS_URL: redis://redis:6379/15
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+  demo:
+    image: bugpilot-demo:local
+    build:
+      context: .
+      dockerfile: infrastructure/docker/demo.Dockerfile
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [target]
+    restart: on-failure
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3001').then(r => process.exit(r.ok ? 0: 1), () => process.exit(1))
+      interval: 5s
+      retries: 12
+      start_period: 10s
+  demo-proxy:
+    # An internal network cannot publish ports, so this forwards localhost:3001 to the demo only.
+    image: bugpilot-demo:local
+    command:
+      - node
+      - -e
+      - |
+        const net = require("node:net");
+        net.createServer((client) => {
+          const upstream = net.connect(3001, "demo");
+          client.on("error", () => upstream.destroy());
+          upstream.on("error", () => client.destroy());
+          client.pipe(upstream).pipe(client);
+        }).listen(3001);
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:3001:3001"]
+    networks: [target, edge]
+    mem_limit: 128m
+    restart: on-failure
+    depends_on:
+      demo: { condition: service_healthy }
+
+networks:
+  data:
+  edge:
+  # Internal, so the tested application has no route to the host, the internet, PostgreSQL, Redis,
+  # Qdrant or the API. A separate network alone is not enough: ports published by other services
+  # stay reachable through their container addresses and host.docker.internal.
+  target:
+    internal: true
+
+volumes:
+  postgres_data:
+  # Named differently from the volume used with Qdrant 1.13: Qdrant supports upgrades of one
+  # minor version at a time, so 1.20 starts empty and the previous volume is left untouched.
+  qdrant_storage:
+  artifacts:
+  sessions:
