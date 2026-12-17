@@ -1,0 +1,22 @@
+# Run saved BugPilot tests in GitLab. Set BUGPILOT_URL and a masked BUGPILOT_TOKEN in the CI
+# settings of the project.
+bugpilot:
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+  stage: test
+  before_script:
+    # The repository that contains BugPilot, for its command line.
+    - apt-get update && apt-get install -y --no-install-recommends git
+    - git clone --depth 1 "$BUGPILOT_REPOSITORY" /tmp/bugpilot
+  script:
+    - >
+      uvx --from /tmp/bugpilot/apps/cli bugpilot test "Shop"
+      --suite "Smoke test" --environment Staging --allow-writes
+      --junit results/bugpilot.xml --markdown results/bugpilot.md
+  artifacts:
+    when: always
+    paths: [results]
+    reports:
+      junit: results/bugpilot.xml
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
