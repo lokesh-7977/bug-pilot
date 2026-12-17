@@ -1,0 +1,11 @@
+# Browser workflows
+
+After discovery, the first stored workflow start arms automatic recovery for whole-site runs. The graph saves each step synchronously. With an expired running lease the dispatcher locks the row, advances the generation, clears ownership and writes one dispatch in the same transaction. Two successive recovery attempts are allowed. Missing checkpoints, cancellation and unsupported execution modes never trigger a blind restart.
+
+The replacement loads the latest graph channels, usage and existing execution reservations. It continues the graph with no new input. A reserved form selected at the crash boundary becomes inconclusive and the cleanup report calls for review. A fresh workflow report from an old lease owner is rejected. See tests/integration/test_recovery.py. This does not infer whether an unacknowledged external write actually committed.
+
+The worker claims a queued generation, renews its lease and opens a PostgreSQL checkpointer. In agent.py discovery records pages, forms and controls. The queue in workflows.py orders dependencies. Only the active workflow may publish cases. Form runs plan a value table before execution. Search uses SearchTests. Page audits run last.
+
+Before BrowserRuntime._press clicks a form button the worker commits a unique event keyed by run, execution name and press ordinal. A replay with the same logical identity fails closed. An intentional verification uses a separate evidence name. A crash before the click can leave an unused reservation. Inspect the target before choosing a fresh run. Journey actions and non-read-only saved test attempts also reserve their execution identities. This does not guarantee exactly-once delivery of arbitrary network requests. Unclassified writes and rediscovery with different identities still need reconciliation.
+
+Closing converts unfinished rows to explicit outcomes. The gate checks terminal rows, verification attempts, regression and fix prompt states, cleanup and coverage. workflow_store.record commits rows and the publication event together. Checkpoints are separate. A missing checkpoint after a commit still requires reconciliation. See tests/test_workflows.py and tests/test_pause_resume.py.
