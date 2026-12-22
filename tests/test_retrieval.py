@@ -117,10 +117,11 @@ def test_parts_know_their_headings_and_lines():
     parts = knowledge.split(HANDBOOK.replace("A refund", "Word " * 300 + "A refund"))
     cut = [part for part in parts if part.title == "Orders › Refunds"]
     assert len(cut) > 1 and cut[0].before == "" and cut[0].text.endswith(cut[1].before)
-    assert next(part for part in parts if "12 characters" in part.text).title == "Accounts"
+    assert next(part for part in parts if "12 characters" in part.text).title == "Accounts › Passwords"
     assert knowledge.split(HANDBOOK)[0].line_start == 1
+    # Each section is a part, and a heading without a text belongs to the next one.
     places = [(part.title, part.line_start, part.line_end) for part in knowledge.split(HANDBOOK)]
-    assert places == [("Orders", 1, 7), ("Accounts", 9, 13)]
+    assert places == [("Orders", 1, 3), ("Orders › Refunds", 5, 7), ("Accounts › Passwords", 9, 13)]
 
 
 def test_only_changed_parts_are_embedded_again(store):
@@ -142,7 +143,8 @@ def test_knowledge_never_leaves_its_project(store):
     with store.session() as session:
         foreign = [row.id for row in session.scalars(select(KnowledgeChunk).where(
             KnowledgeChunk.project_id == "q"))]
-    found = knowledge.retrieve(store, "p", "unrelated", by_meaning=lambda *_: foreign)
+    found = knowledge.retrieve(store, "p", "unrelated", by_meaning=lambda *_: [
+        (key, 0.9) for key in foreign])
     assert found.matches == []
     assert knowledge.remove_source(store, "q", "secret.md")
     assert knowledge.search(store, "q", "refund limit") == []
@@ -202,3 +204,19 @@ def test_parts_of_an_older_version_get_a_vector(store):
     knowledge.ingest(store, "p", "old.md", "Deliveries arrive on Monday.")
     assert [item["content"] for item in knowledge.search(store, "p", "deliveries")] == [
         "Deliveries arrive on Monday."]
+
+
+def test_a_question_that_nothing_answers_gets_no_answer(store):
+    knowledge.ingest(store, "p", "handbook.md", HANDBOOK)
+    with store.session() as session:
+        ids = [row.id for row in session.scalars(select(KnowledgeChunk))]
+
+    def ask(question, near):
+        return knowledge.retrieve(store, "p", question, by_meaning=lambda *_: [
+            (key, near) for key in ids]).matches
+
+    assert ask("Who won the football world cup?", 0.1) == []
+    assert ask("Who won the football world cup?", 0.4)
+    # A word or a name that is there counts, however far away the model thinks it is.
+    assert ask("refund", 0.1)[0]["title"] == "Orders › Refunds"
+    assert "REQ-7" in ask("What about REQ-7?", 0.1)[0]["content"]

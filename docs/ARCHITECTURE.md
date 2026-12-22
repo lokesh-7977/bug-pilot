@@ -40,7 +40,7 @@ All of them share the queue, the browser runtime, the budget meter, the events a
 | Area       | Modules                                                                                                                                              |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tests      | `cases` (types and risk), `saved_tests` (running, repeating, healing), `assertions`, `exports`, `environments`, `inbox` (one-time codes), `fixtures` |
-| Knowledge  | `requirements`, `source_code`, `openapi`, `app_map`, `plan` (drafts), `knowledge` (vectors)                                                          |
+| Knowledge  | `requirements`, `source_code`, `openapi`, `app_map`, `plan` (drafts), `knowledge` (documents and search), `retrieval` (ranking)                      |
 | Findings   | `findings`, `finding_store` (one record across runs), `regression`, `quality` (gate)                                                                 |
 | Automation | `launch` (the only way to start a run), `schedules`, `notifications`, `lifecycle`                                                                    |
 | People     | `accounts` (passwords, tokens), `connections` (encrypted keys), `access` (roles and limits), `approvals`, `deletion`, `retention`                    |

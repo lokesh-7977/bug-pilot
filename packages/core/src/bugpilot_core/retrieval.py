@@ -9,9 +9,10 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
 # Reciprocal rank fusion. A larger number makes the first places count less.
-RRF_K = 60
-# An exact name is a stronger sign than a place in a ranking.
-WEIGHTS = {"exact": 3.0, "words": 1.0, "meaning": 1.0}
+RRF_K = 5
+# An exact name is a stronger sign than a place in a ranking. Words alone mislead more often than
+# the meaning. Both numbers were chosen with the development questions of `bugpilot eval rag`.
+WEIGHTS = {"exact": 3.0, "words": 0.25, "meaning": 1.0}
 STOPWORDS = frozenset(
     "a an and are as at be been but by can do does for from has have how if in into is it its may "
     "must no not of on or shall should so such that the their then there these they this to was "
@@ -84,6 +85,7 @@ class WordIndex:
 
     def __init__(self, records: Sequence[Record], k1: float = 1.2, b: float = 0.75) -> None:
         self.records, self.k1, self.b = records, k1, b
+        self.places = {item.id: place for place, item in enumerate(records)}
         # A title says what a part is about, so its words count twice.
         self.counts = [Counter(words_of(f"{item.ref} {item.title} {item.title} {item.text}"))
                        for item in records]
@@ -107,6 +109,11 @@ class WordIndex:
             if score > 0:
                 scores.append((-score, index))
         return [self.records[index].id for _, index in sorted(scores)[:limit]]
+
+    def covers(self, query: str) -> bool:
+        """Does one record have most words of the question? Then it is about it, whatever a model says."""
+        wanted = set(words_of(query))
+        return any(sum(word in count for word in wanted) * 2 > len(wanted) for count in self.counts)
 
     def exact(self, query: str, limit: int) -> list[str]:
         """Records whose name is in the question come first, then those that mention the name."""

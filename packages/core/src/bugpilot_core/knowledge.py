@@ -34,6 +34,9 @@ VECTOR_SIZE = 384
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 CANDIDATES = 30
 MAX_CONTEXT_CHARS = 8_000
+# Below this similarity nothing in the project is about the question. Measured with `bugpilot eval
+# rag`: no question that has an answer was below it.
+RELATED = 0.25
 DOCUMENT = "document"
 
 
@@ -49,7 +52,9 @@ class Part:
 
 
 def split(content: str) -> list[Part]:
-    """Parts along headings and paragraphs. Nothing is lost, and only a long section is cut."""
+    """One part for each section. Nothing is lost, and only a long section is cut.
+
+    Two sections in one part would share one vector, which is then near to neither subject."""
     if len(content) > MAX_SOURCE_CHARS:
         raise ValueError(f"Source exceeds {MAX_SOURCE_CHARS} characters")
     headings: dict[int, str] = {}
@@ -81,13 +86,14 @@ def split(content: str) -> list[Part]:
             before, line = piece[-OVERLAP_CHARS:], end
             section = section[cut:].strip()
         end = line + section.count("\n")
-        # Another heading is another subject, unless it stands below the one of this part.
+        # A heading without a text of its own belongs to what follows it.
+        bare = current is not None and re.fullmatch(r"(#{1,4}\s.*\s*)+", current.text) is not None
         if current and (len(current.text) + len(section) + 2 > MAX_CHUNK_CHARS
-                        or not title.startswith(current.title)):
+                        or not (title == current.title or bare and title.startswith(current.title))):
             parts.append(current)
             current = None
         if current:
-            current.text, current.line_end = f"{current.text}\n\n{section}", end
+            current.text, current.title, current.line_end = f"{current.text}\n\n{section}", title, end
         else:
             current = Part(section, title, line, end, before)
     if current:
@@ -303,7 +309,8 @@ def _word_index(session: Session, project_id: str) -> WordIndex:
     return index
 
 
-def _by_meaning(store: Store, project_id: str, query: str) -> list[str]:
+def _by_meaning(store: Store, project_id: str, query: str) -> list[tuple[str, float]]:
+    """The nearest records, each with its similarity from -1 to 1."""
     settings = _settings(store)
     client = _client(settings)
     if not client.collection_exists(settings.qdrant_collection):
@@ -314,7 +321,7 @@ def _by_meaning(store: Store, project_id: str, query: str) -> list[str]:
         query_filter=models.Filter(must=[models.FieldCondition(
             key="project_id", match=models.MatchValue(value=project_id))]),
         with_payload=["chunk_id"])
-    return [str(point.payload["chunk_id"]) for point in result.points
+    return [(str(point.payload["chunk_id"]), point.score) for point in result.points
             if point.payload and "chunk_id" in point.payload]
 
 
@@ -327,7 +334,10 @@ class Retrieved:
 
 def retrieve(store: Store, project_id: str, query: str, limit: int = 8, kinds: set[str] | None = None,
              max_chars: int = MAX_CONTEXT_CHARS, by_meaning=_by_meaning) -> Retrieved:
-    """The texts of this project that fit a question best, with the place each one comes from."""
+    """The texts of this project that fit a question best, with the place each one comes from.
+
+    Nothing is returned when no text is about the question. The least bad text would look like an
+    answer, to a person and to a model."""
     query = query.strip()[:1000]
     if not query:
         return Retrieved([])
@@ -340,12 +350,16 @@ def retrieve(store: Store, project_id: str, query: str, limit: int = 8, kinds: s
         meaning = by_meaning(store, project_id, query)
     except (ApiException, OSError, ValueError) as exc:
         meaning, reduced = [], type(exc).__name__
+    meaning = [(key, near) for key, near in meaning if key in index.places]
+    exact = index.exact(query, CANDIDATES)
+    if not (reduced or exact or any(near >= RELATED for _, near in meaning) or index.covers(query)):
+        return Retrieved([])
     # Only records that the database gave for this project. A vector alone proves nothing.
     records = {item.id: item for item in index.records if not kinds or item.kind in kinds}
     ranked = fuse({
-        "exact": [key for key in index.exact(query, CANDIDATES) if key in records],
+        "exact": [key for key in exact if key in records],
         "words": [key for key in index.search(query, CANDIDATES * 2) if key in records][:CANDIDATES],
-        "meaning": [key for key in meaning if key in records]})
+        "meaning": [key for key, _ in meaning if key in records]})
     matches = [Match(records[key], score, ways) for key, score, ways in ranked[:CANDIDATES * 2]]
     return Retrieved(assemble(matches, index.records, max(1, min(limit, 20)), max_chars), reduced)
 
