@@ -52,6 +52,7 @@ from bugpilot_core.lifecycle import (
     LIVE_PAUSE,
     STREAMING,
     WATCHABLE,
+    WATCHED_NAME,
     publish_pending,
     transition,
 )
@@ -997,6 +998,8 @@ async def live(run_id: str, who: Auth):
                 item = await asyncio.to_thread(load_run, who, run_id)
                 if item.status not in WATCHABLE:
                     break
+                with suppress(OSError):  # The run may not have a folder yet.
+                    path.with_name(WATCHED_NAME).touch()
                 yield ": heartbeat\n\n"
             checks += 1
             seen, image = await asyncio.to_thread(read, known)

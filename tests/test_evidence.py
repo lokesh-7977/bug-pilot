@@ -318,7 +318,10 @@ async def test_slow_pages_are_waited_for_and_empty_ones_reported(bench, office, 
         await browser.goto(office.url + "/late")
         assert browser.page and "Dashboard" in await browser.page.inner_text("body")
         assert not await browser.shows_nothing()
-        # People who watch the run see the page that is open now.
+        # People who watch the run see the page that is open now. Only for them it works slowly.
+        assert not browser.watched()
+        (tmp_path / "x" / "live.watched").touch()
+        assert browser.watched()
         shown = tmp_path / "x" / "live.jpg"
         before = shown.read_bytes()
         assert before.startswith(b"\xff\xd8")

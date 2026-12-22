@@ -17,6 +17,9 @@ WATCHABLE = ACTIVE | {"queued"}
 LIVE_NAME, LIVE_PAUSE = "live.jpg", 0.2
 # Where the pointer of that browser went last, next to the picture.
 HANDS_NAME = "live.json"
+# The API touches this file while somebody watches. Only then does the browser work slowly enough to
+# be followed.
+WATCHED_NAME, WATCHED_SECONDS = "live.watched", 6
 
 
 class Broker(Protocol):

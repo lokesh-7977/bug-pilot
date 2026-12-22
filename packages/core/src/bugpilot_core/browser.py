@@ -57,7 +57,13 @@ from bugpilot_core.data import (
 )
 from bugpilot_core.egress import Certificate, Gate
 from bugpilot_core.fixtures import make_file_fixture
-from bugpilot_core.lifecycle import HANDS_NAME, LIVE_NAME, LIVE_PAUSE
+from bugpilot_core.lifecycle import (
+    HANDS_NAME,
+    LIVE_NAME,
+    LIVE_PAUSE,
+    WATCHED_NAME,
+    WATCHED_SECONDS,
+)
 from bugpilot_core.navigation import (
     RECORD_ID,
     START,
@@ -279,6 +285,7 @@ class BrowserRuntime:
             with suppress(OSError):
                 (self.directory / LIVE_NAME).unlink(missing_ok=True)
                 (self.directory / HANDS_NAME).unlink(missing_ok=True)
+                (self.directory / WATCHED_NAME).unlink(missing_ok=True)
 
     async def _accept_certificate(self, error: str) -> None:
         """Test the site despite its certificate, and report the certificate as a defect.
@@ -528,7 +535,7 @@ class BrowserRuntime:
                         await asyncio.to_thread(
                             self._keep_frame, base64.b64decode(frame["data"]))
                     # Chromium sends the next picture after this answer, so this sets the pace.
-                    await asyncio.sleep(LIVE_PAUSE)
+                    await asyncio.sleep(LIVE_PAUSE if self.watched() else LIVE_PAUSE * 4)
                     await session.send(
                         "Page.screencastFrameAck", {"sessionId": frame["sessionId"]})
 
@@ -563,13 +570,20 @@ class BrowserRuntime:
             part.write_text(json.dumps(list(self.hands)), encoding="utf-8")
             os.replace(part, self.directory / HANDS_NAME)
 
+    def watched(self) -> bool:
+        """Is somebody looking at the live view?"""
+        with suppress(OSError):
+            return time.time() - (self.directory / WATCHED_NAME).stat().st_mtime < WATCHED_SECONDS
+        return False
+
     async def point(self, target: Locator) -> None:
         """Move the pointer first, so that people who watch can follow what is clicked."""
         if self.live:
             with suppress(PlaywrightError):
                 if await target.is_visible():
                     await target.hover(timeout=1000)
-                    await asyncio.sleep(0.25)
+                    if self.watched():
+                        await asyncio.sleep(0.25)
 
     def _keep_frame(self, data: bytes) -> None:
         part = self.directory / f"{LIVE_NAME}.part"

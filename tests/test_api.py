@@ -64,6 +64,7 @@ def test_auth_project_persistence_and_safe_cancellation(tmp_path, database_url, 
         ending.join()
         assert pictures.count("data: ") == 1 and '"image": "cGljdHVyZQ=="' in pictures
         assert '"hands": [{"number": 1, "kind": "click"}]' in pictures
+        assert (folder / "live.watched").is_file()  # So the browser knows that somebody looks.
         assert len(queued) == 1
         assert client.post(f"/runs/{run_id}/cancel").json()["status"] == "cancelled"
         store.event(run_id, "observation", {"message": "test"})
