@@ -2,7 +2,6 @@ import asyncio
 import base64
 import json
 import time
-from collections import Counter
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
@@ -73,7 +72,7 @@ from pydantic import Field, field_validator
 from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ApiException
 from sqlalchemy import Select, and_, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from bugpilot_api.views import (
     AppMap,
@@ -617,13 +616,14 @@ def cancel_evaluation(project_id: str, job_id: str, who: Auth) -> Job:
 @app.get("/runs", response_model=list[RunView])
 def runs(who: Auth):
     query = visible_projects(
-        select(Run).join(Project).order_by(Run.created_at.desc()).limit(50), who)
+        select(Run).options(undefer(Run.report)).join(Project)
+        .order_by(Run.created_at.desc()).limit(50), who)
     with store.session() as session:
         return [view(run) for run in session.scalars(query)]
 
 
 def summary(run: Run, project: Project) -> RunSummary:
-    request, report = run.request, run.report
+    request, report = run.request, run.summary
     return RunSummary(
         id=run.id, project_id=project.id, project_name=project.name, project_url=project.url,
         status=cast(Any, run.status), objective=request["objective"], created_at=run.created_at,
@@ -637,14 +637,8 @@ def summary(run: Run, project: Project) -> RunSummary:
         elapsed_seconds=report.get("elapsed_seconds"), tools=report.get("tools"),
         model_calls=report.get("model_calls"),
         estimated_cost_usd=report.get("estimated_cost_usd"),
-        datasets=len(report.get("datasets", [])),
-        scenarios=dict(Counter(
-            item.get("status", "unknown") for item in report.get("scenario_results", [])
-        )),
-        findings=[
-            FindingSummary(**{key: item.get(key, "") for key in FindingSummary.model_fields})
-            for item in report.get("findings", [])
-        ],
+        datasets=report.get("datasets", 0), scenarios=report.get("scenarios", {}),
+        findings=[FindingSummary.model_validate(item) for item in report.get("findings", [])],
     )
 
 
@@ -719,6 +713,12 @@ def run_summary(run_id: str, who: Auth):
         project = session.get(Project, run.project_id)
         assert project
         return summary(run, project)
+
+
+def status_of(who: Principal, run_id: str) -> str:
+    """Asked every second while somebody watches, so it does not read the report."""
+    with store.session() as session:
+        return owned_run(session, who, run_id).status
 
 
 def load_run(who: Principal, run_id: str) -> RunView:
@@ -936,7 +936,7 @@ async def reconcile_approval(approval_id: str, who: Operator):
 
 @app.get("/runs/{run_id}/events")
 async def events(run_id: str, who: Auth, last_event_id: Annotated[int, Header()] = 0):
-    load_run(who, run_id)
+    status_of(who, run_id)
 
     async def stream():
         cursor = last_event_id
@@ -945,8 +945,8 @@ async def events(run_id: str, who: Auth, last_event_id: Annotated[int, Header()]
             for event in batch:
                 cursor = event["id"]
                 yield f"id: {cursor}\ndata: {json.dumps(event)}\n\n"
-            item = await asyncio.to_thread(load_run, who, run_id)
-            if not batch and item.status not in STREAMING:
+            status = await asyncio.to_thread(status_of, who, run_id)
+            if not batch and status not in STREAMING:
                 break
             yield ": heartbeat\n\n"
             await asyncio.sleep(1)
@@ -963,7 +963,7 @@ async def live(run_id: str, who: Auth):
     """Pictures of the running browser and the movements of its pointer, as server-sent events.
 
     Nothing of it is kept."""
-    load_run(who, run_id)
+    status_of(who, run_id)
     path = settings.artifact_dir / run_id / LIVE_NAME
 
     def read(known: tuple[int, str]) -> tuple[tuple[int, str], str | None]:
@@ -982,8 +982,7 @@ async def live(run_id: str, who: Auth):
         while True:
             if checks % 10 == 0:
                 # Access can be withdrawn, and the run can end.
-                item = await asyncio.to_thread(load_run, who, run_id)
-                if item.status not in WATCHABLE:
+                if await asyncio.to_thread(status_of, who, run_id) not in WATCHABLE:
                     break
                 with suppress(OSError):  # The run may not have a folder yet.
                     path.with_name(WATCHED_NAME).touch()
@@ -1008,7 +1007,7 @@ def report(run_id: str, who: Auth):
 
 @app.get("/runs/{run_id}/artifacts/{name}")
 def artifact(run_id: str, name: str, who: Auth, request: Request):
-    load_run(who, run_id)
+    status_of(who, run_id)
     root = settings.artifact_dir.resolve()
     directory = (root / run_id).resolve()
     path = (directory / name).resolve()

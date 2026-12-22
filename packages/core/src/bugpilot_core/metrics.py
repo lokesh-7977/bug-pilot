@@ -2,6 +2,7 @@
 import math
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import undefer
 
 from bugpilot_core.access import visible
 from bugpilot_core.database import Event, Project, Run, Store
@@ -22,7 +23,8 @@ def _percentile(values: list[float], percent: int) -> float | None:
 def summarize(store: Store, user_id: str | None = None) -> dict:
     """Pass user_id to restrict to the projects of one person; None covers every project."""
     with store.session() as session:
-        query = select(Run).order_by(Run.created_at.desc()).limit(MAX_RUNS)
+        query = select(Run).options(undefer(Run.report)).order_by(
+            Run.created_at.desc()).limit(MAX_RUNS)
         events = select(Event.kind, func.count()).where(
             Event.kind.in_(["tool_failed", "tool_rejected"])
         ).group_by(Event.kind)

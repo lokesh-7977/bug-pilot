@@ -117,7 +117,7 @@ def describe(session: Session, run: Run) -> dict:
         "event": "run.finished", "run_id": run.id, "objective": run.request["objective"],
         "project_id": run.project_id, "project": project.name if project else "",
         "status": run.status, "gate": verdict.result, "reasons": verdict.reasons,
-        "tests": run.report.get("tests"),
+        "tests": run.summary.get("tests"),
         "new_findings": seen(FindingEvent.note == "First seen"),
         "reopened_findings": seen(FindingEvent.status == "reopened"),
     }

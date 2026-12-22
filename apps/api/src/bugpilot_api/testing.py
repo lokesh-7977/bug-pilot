@@ -771,7 +771,7 @@ def all_suites(who: Auth):
             found.append({
                 **suite_view(session, suite), "project_name": project_name, "ready": ready or 0,
                 "last_run": run and {"id": run.id, "status": run.status,
-                                     "tests": run.report.get("tests"),
+                                     "tests": run.summary.get("tests"),
                                      "created_at": run.created_at}})
         return found
 

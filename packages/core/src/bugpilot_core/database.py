@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -17,7 +18,7 @@ from sqlalchemy import (
     select,
     text,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, validates
 
 
 def new_id() -> str:
@@ -153,13 +154,32 @@ class Project(Base):
     product_state: Mapped[str] = mapped_column(String(40), default="", server_default="")
 
 
+IN_LISTS = ("tests", "environment", "provider", "error", "stop", "elapsed_seconds", "tools",
+            "model_calls", "estimated_cost_usd")
+FINDING_IN_LISTS = ("id", "title", "severity", "status", "confidence", "category", "page_url")
+
+
+def short(report: dict) -> dict:
+    """What lists show about a run."""
+    return {
+        **{key: report[key] for key in IN_LISTS if key in report},
+        "datasets": len(report.get("datasets") or []),
+        "scenarios": dict(Counter(item.get("status", "unknown")
+                                  for item in report.get("scenario_results") or [])),
+        "findings": [{key: item.get(key, "") for key in FINDING_IN_LISTS}
+                     for item in report.get("findings") or []]}
+
+
 class Run(Base):
     __tablename__ = "runs"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), index=True)
     status: Mapped[str] = mapped_column(String(30), default="queued")
     request: Mapped[dict] = mapped_column(JSON)
-    report: Mapped[dict] = mapped_column(JSON, default=dict)
+    # May have several megabytes, so it is read only when somebody uses it.
+    report: Mapped[dict] = mapped_column(JSON, default=dict, deferred=True)
+    # Follows the report by itself.
+    summary: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
     generation: Mapped[int] = mapped_column(Integer, default=0)
     lease_owner: Mapped[str | None] = mapped_column(String(36), nullable=True)
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -170,6 +190,11 @@ class Run(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
+
+    @validates("report")
+    def _follow(self, _name: str, report: dict) -> dict:
+        self.summary = short(report)
+        return report
 
 
 class Event(Base):

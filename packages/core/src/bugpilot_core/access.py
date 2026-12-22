@@ -108,7 +108,7 @@ def spent_this_month(session: Session, workspace_id: str) -> float:
     runs = select(Run).join(Project).where(
         Project.workspace_id == workspace_id, Run.created_at >= since).subquery()
     finished = session.scalar(
-        select(func.sum(runs.c.report["estimated_cost_usd"].as_float()))
+        select(func.sum(runs.c.summary["estimated_cost_usd"].as_float()))
         .where(runs.c.status.not_in(STREAMING))) or 0
     reserved = session.scalar(
         select(func.sum(runs.c.request["budget"]["max_cost_usd"].as_float())).where(
