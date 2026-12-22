@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from bugpilot_core import fix_prompt
+from bugpilot_core import fix_prompt, test_prompt
 from bugpilot_core.contracts import StrictModel
 from bugpilot_core.database import FindingRecord, FixPrompt, Project
 from bugpilot_core.finding_store import OPEN, note
@@ -74,6 +74,13 @@ class FixPromptDraft(StrictModel):
     text: str
 
 
+class TestPrompt(StrictModel):
+    text: str
+    tests: int
+    # Failing tests that did not fit. Ask for them by their ids.
+    left_out: int
+
+
 class FixPromptInput(StrictModel):
     finding_ids: list[str] = Field(min_length=1, max_length=fix_prompt.MAX_FINDINGS)
     mode: Mode = "detailed"
@@ -127,3 +134,18 @@ def save_fix_prompt(body: FixPromptInput, who: Auth):
         result = view(row)
     api.store.audit(who.actor, "fix_prompt.save", result["id"])
     return result
+
+
+@router.get("/runs/{run_id}/test-prompt", response_model=TestPrompt)
+def failing_test_prompt(
+    run_id: str, who: Auth,
+    test_id: Annotated[list[str], Query(max_length=test_prompt.MAX_TESTS)] = [],  # noqa: B006
+    workflow: Annotated[str, Query(max_length=40)] = "",
+):
+    """What to give to a developer or a coding agent about tests that did not pass."""
+    with api.store.session() as session:
+        text, tests, left_out = test_prompt.build(
+            session, api.owned_run(session, who, run_id), test_id, workflow)
+    if not tests:
+        raise HTTPException(404, "No failing test matches")
+    return {"text": text, "tests": tests, "left_out": left_out}

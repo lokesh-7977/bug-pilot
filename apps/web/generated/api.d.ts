@@ -2221,6 +2221,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runs/{run_id}/test-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Failing Test Prompt
+         * @description What to give to a developer or a coding agent about tests that did not pass.
+         */
+        get: operations["failing_test_prompt_runs__run_id__test_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/navigation": {
         parameters: {
             query?: never;
@@ -6093,6 +6113,15 @@ export interface components {
              * @default 0
              */
             nth: number;
+        };
+        /** TestPrompt */
+        TestPrompt: {
+            /** Text */
+            text: string;
+            /** Tests */
+            tests: number;
+            /** Left Out */
+            left_out: number;
         };
         /** Text */
         Text: {
@@ -11150,6 +11179,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FixPromptDraft"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    failing_test_prompt_runs__run_id__test_prompt_get: {
+        parameters: {
+            query?: {
+                test_id?: string[];
+                workflow?: string;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestPrompt"];
                 };
             };
             /** @description Validation Error */

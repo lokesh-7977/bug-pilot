@@ -7673,6 +7673,76 @@
         }
       }
     },
+    "/runs/{run_id}/test-prompt": {
+      "get": {
+        "summary": "Failing Test Prompt",
+        "description": "What to give to a developer or a coding agent about tests that did not pass.",
+        "operationId": "failing_test_prompt_runs__run_id__test_prompt_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "test_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "default": [],
+              "title": "Test Id"
+            }
+          },
+          {
+            "name": "workflow",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Workflow"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPrompt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/projects/{project_id}/navigation": {
       "get": {
         "summary": "Navigation",
@@ -17678,6 +17748,30 @@
         "type": "object",
         "title": "Target",
         "description": "How to find an element, most meaningful attribute first."
+      },
+      "TestPrompt": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "tests": {
+            "type": "integer",
+            "title": "Tests"
+          },
+          "left_out": {
+            "type": "integer",
+            "title": "Left Out"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "tests",
+          "left_out"
+        ],
+        "title": "TestPrompt"
       },
       "Text": {
         "properties": {

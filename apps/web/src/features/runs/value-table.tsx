@@ -29,6 +29,7 @@ import {
 } from "~/shared/ui/layout";
 import { Status, statusLook } from "~/shared/ui/status";
 import { artifactUrl } from "./queries";
+import { NEEDS_WORK, TestPromptButton } from "./test-prompt";
 import {
   CASE_STATUSES,
   type CaseFilters,
@@ -46,11 +47,14 @@ export function ValueTable({
   moving,
   filters,
   workflow,
+  failing,
 }: {
   runId: string;
   moving: boolean;
   filters: CaseFilters;
   workflow?: string;
+  /** Some tests did not pass, whatever the filters show. */
+  failing: boolean;
 }) {
   const navigate = useNavigate();
   const set = (change: CaseFilters) =>
@@ -146,6 +150,9 @@ export function ValueTable({
           <span className="text-sm text-ink-3" role="status">
             {data ? plural(data.total, "test") : ""}
           </span>
+          {failing && !moving && (
+            <TestPromptButton runId={runId} workflow={workflow} />
+          )}
           {(["csv", "json"] as const).map((kind) => (
             <a
               key={kind}
@@ -381,6 +388,11 @@ function Details({ runId, item }: { runId: string; item: CaseRow }) {
             Open the finding
           </Link>
         ))}
+        {NEEDS_WORK.includes(item.status) && (
+          <div>
+            <TestPromptButton runId={runId} testId={item.id} />
+          </div>
+        )}
       </div>
       {item.evidence.map((name) => (
         <a

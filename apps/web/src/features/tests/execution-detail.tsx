@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Shot } from "~/features/runs/test-detail";
+import { NEEDS_WORK, TestPromptButton } from "~/features/runs/test-prompt";
 import { formatMilliseconds, humanize } from "~/shared/lib/format";
 import { Code, Notice } from "~/shared/ui/layout";
 import { StatusIcon, statusLook } from "~/shared/ui/status";
@@ -85,6 +86,11 @@ export function ExecutionDetail({ result }: { result: Execution }) {
         <Notice tone={result.status === "failed" ? "error" : "warning"}>
           {detail.reason}
         </Notice>
+      )}
+      {NEEDS_WORK.includes(result.status) && (
+        <div>
+          <TestPromptButton runId={result.run_id} testId={result.case_id} />
+        </div>
       )}
       {detail.notes?.map((note) => (
         <Notice key={note}>{note}</Notice>

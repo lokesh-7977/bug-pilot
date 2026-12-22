@@ -108,6 +108,7 @@ A notification is a JSON `POST`. When the channel has a secret, it is signed wit
 | GET    | `/runs/{run_id}/events`                                | Events                |
 | GET    | `/runs/{run_id}/report`                                | Report                |
 | GET    | `/runs/{run_id}/artifacts/{name}`                      | Artifact              |
+| GET    | `/runs/{run_id}/test-prompt`                           | Failing test prompt   |
 | POST   | `/test-runs`                                           | Run tests             |
 | POST   | `/journeys`                                            | Start journey         |
 | POST   | `/runs/{run_id}/again`                                 | Run again             |

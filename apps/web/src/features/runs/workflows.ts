@@ -124,6 +124,12 @@ export function nowOf(
 const UNCLEAR = ["observation", "inconclusive", "blocked"];
 const LEFT_OUT = ["skipped", "cancelled"];
 
+/** Did some of these tests not pass? */
+export const hasFailing = (workflows: Workflow[]) =>
+  workflows.some((item) =>
+    ["failed", ...UNCLEAR].some((key) => (item.counts[key] ?? 0) > 0),
+  );
+
 /** Counts of one workflow, or of a whole run, as parts of a bar. Left out is never passed. */
 export function segmentsOf(workflows: Workflow[]): {
   segments: Segment[];

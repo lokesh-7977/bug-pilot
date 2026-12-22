@@ -19,6 +19,7 @@ import { useRunModel } from "~/features/runs/use-run-model";
 import { ValueTable } from "~/features/runs/value-table";
 import {
   CASE_STATUSES,
+  hasFailing,
   SORT_KEYS,
   segmentsOf,
 } from "~/features/runs/workflows";
@@ -229,7 +230,12 @@ function RunWorkspace({ runId }: { runId: string }) {
       )}
       {view === "data" &&
         (model.workflows.length ? (
-          <ValueTable runId={runId} moving={moving} filters={filters} />
+          <ValueTable
+            runId={runId}
+            moving={moving}
+            filters={filters}
+            failing={hasFailing(model.workflows)}
+          />
         ) : (
           <TestDataView model={model} filters={search} />
         ))}

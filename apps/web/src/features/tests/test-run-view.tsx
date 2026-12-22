@@ -12,6 +12,7 @@ import {
   reportQuery,
 } from "~/features/runs/queries";
 import { RunHeader } from "~/features/runs/run-header";
+import { NEEDS_WORK, TestPromptButton } from "~/features/runs/test-prompt";
 import { useRunEvents } from "~/features/runs/use-run-model";
 import type { Schemas } from "~/shared/api/client";
 import type { RunEvent } from "~/shared/api/stream";
@@ -147,7 +148,10 @@ export function TestRunView({ run }: { run: RunSummary }) {
           </span>
         )}
         {!moving && rows.length > 0 && (
-          <span className="flex gap-2">
+          <span className="flex flex-wrap gap-2">
+            {results.data?.some((item) => NEEDS_WORK.includes(item.status)) && (
+              <TestPromptButton runId={run.id} />
+            )}
             {(
               [
                 ["junit", "xml"],

@@ -21,6 +21,7 @@ import { isMoving, type RunSummary } from "./queries";
 import { ValueTable } from "./value-table";
 import {
   type CaseFilters,
+  hasFailing,
   nowOf,
   segmentsOf,
   summaryOf,
@@ -124,6 +125,7 @@ export function WorkflowsView({
           moving={moving && ["running", "waiting"].includes(shown.status)}
           filters={filters}
           workflow={shown.id}
+          failing={hasFailing([shown])}
         />
       </div>
     </div>

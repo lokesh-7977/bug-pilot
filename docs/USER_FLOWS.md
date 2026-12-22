@@ -25,6 +25,8 @@ While a run works, its **Live** tab shows BugPilot's browser. Pictures are not k
 3. Choose **Check again**. When the test passes, the finding becomes resolved. When it fails later, the finding comes back as reopened.
 4. A person can also mark a finding as ignored or as a false positive, with a reason.
 
+**Prompt for failing tests**, on the run and on each flow and test, gives one text about the tests that did not pass, for a coding agent or a developer: steps, expected and actual behavior, and what to do. It tells a defect of the application from a test that could not be carried out. Typed passwords are left out.
+
 ## Teach BugPilot the application
 
 In a project, under **Understand**:

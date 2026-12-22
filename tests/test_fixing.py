@@ -5,6 +5,8 @@ from bugpilot_core import finding_store, fix_prompt
 from bugpilot_core.config import Settings
 from bugpilot_core.database import (
     Base,
+    Case,
+    Execution,
     FindingRecord,
     Project,
     Run,
@@ -13,6 +15,7 @@ from bugpilot_core.database import (
 )
 from bugpilot_core.security import hide_secrets
 from bugpilot_core.workflow_store import record
+from bugpilot_core.workflows import row, workflow
 from conftest import add_operator
 from fastapi.testclient import TestClient
 
@@ -190,3 +193,42 @@ def test_findings_are_stored_with_the_report_of_their_workflow(client):
         run = session.get_one(Run, "r")
         finding_store.record_report(session, run, {"findings": [defect(9)]})
     assert client.get(f"/findings/{found[0]['id']}").json()["occurrences"] == 1
+
+
+def test_failing_tests_have_a_prompt(client):
+    """For one test or for all of a run. A test that is wrong is not a defect of the application."""
+    flow = workflow(1, "form", "Create person", f"{SITE}/people/new", "Seen on the page")
+    base = {"values": {"Age": "100", "Password": "password=hunter2"}, "action": "Send “Save”",
+            "preconditions": f"Open {SITE}/people/new", "oracle": "max=99 on the field"}
+    cases = [
+        row(flow, "a", "Age above the limit", "boundary", **base, status="failed",
+            expected="The form refuses this value", actual="Taken", findings=["defect-1"]),
+        row(flow, "b", "Normal person", "positive", **base, status="inconclusive", actual="Unclear"),
+        row(flow, "c", "Age at the limit", "boundary", **base, status="passed")]
+    record(main.store, "r", "workflow_report",
+           {"workflow": {**flow, "status": "partial"}, "cases": cases, "findings": []})
+    with main.store.session.begin() as session:
+        session.add(Case(id="case", project_id="p", title="People can be saved", kind="api", spec={},
+                         risk="read_only"))
+        session.flush()
+        session.add(Execution(run_id="r", case_id="case", case_version=2, status="failed", detail={
+            "reason": "Step 1 failed", "steps": [{
+                "name": "GET /api/people", "status": "failed",
+                "checks": [{"name": "Status is", "passed": False, "expected": 200, "actual": 500}],
+                "request": {"method": "GET", "url": "/api/people"}, "response": {"status": 500}}]}))
+
+    everything = client.get("/runs/r/test-prompt").json()
+    text = everything["text"]
+    assert (everything["tests"], everything["left_out"]) == (3, 0)
+    assert text.index("Age above the limit") < text.index("Normal person")  # Failed ones first.
+    assert "Age at the limit" not in text and "hunter2" not in text
+    assert "Enter “100” into “Age”" in text and "max=99 on the field" in text
+    assert "Status is 200, got 500" in text and "GET /api/people (500)" in text
+
+    one = client.get("/runs/r/test-prompt", params={"test_id": f"{flow['id']}:a"}).json()
+    assert one["tests"] == 1 and "Fix the application." in one["text"]
+    unclear = client.get("/runs/r/test-prompt", params={"test_id": f"{flow['id']}:b"}).json()["text"]
+    assert "Find out why there was no answer" in unclear
+    assert client.get("/runs/r/test-prompt", params={"test_id": f"{flow['id']}:c"}).status_code == 404
+    assert client.get("/runs/r/test-prompt", params={"workflow": flow["id"]}).json()["tests"] == 2
+    assert client.get("/runs/unknown/test-prompt").status_code == 404
