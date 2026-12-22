@@ -42,16 +42,16 @@ BugPilot is an autonomous QA tool: it opens a web app in a real browser, fills i
 
 **None of the V3 work is live.** The running containers and the dashboard are the version from before V3. The real database is at migration 012, the code at 017.
 
-| Part | Code | Proof so far |
-| ---- | ---- | ------------ |
-| Form engine, search tests, one workflow at a time with a completion gate | Done | Staff practice app: 10 of 10 planted-defect tests passed on Windows. A run by hand on the correct build gave 0 findings |
-| Fix with AI, finding stages, `bugpilot fix`, MCP `submit_fix` | Done | `test_fixing.py` passed |
-| Navigation memory, Screens tab, "Now" strip | Done | `test_navigation.py` passed |
-| Product knowledge backend | Done | `test_product.py` passed |
-| Product knowledge tab and "Look something up" | Written | Type check and lint only. **Never opened in a browser** |
-| Hybrid retrieval (vectors + BM25 + exact names, RRF, citations) | Done | `test_retrieval.py` passed with a stand-in embedder and in-memory Qdrant. **Not yet tried with the real model and server** |
-| Migrations 013 to 017 | Done | Upgraded, downgraded to 012 and upgraded again on a copy of the real database. All 15 runs and 74 findings were kept |
-| Full Linux suite, 191 tests | Ended 19:33 IST: 189 passed, **2 failed** | See step 1 |
+| Part                                                                     | Code                                      | Proof so far                                                                                                               |
+| ------------------------------------------------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Form engine, search tests, one workflow at a time with a completion gate | Done                                      | Staff practice app: 10 of 10 planted-defect tests passed on Windows. A run by hand on the correct build gave 0 findings    |
+| Fix with AI, finding stages, `bugpilot fix`, MCP `submit_fix`            | Done                                      | `test_fixing.py` passed                                                                                                    |
+| Navigation memory, Screens tab, "Now" strip                              | Done                                      | `test_navigation.py` passed                                                                                                |
+| Product knowledge backend                                                | Done                                      | `test_product.py` passed                                                                                                   |
+| Product knowledge tab and "Look something up"                            | Written                                   | Type check and lint only. **Never opened in a browser**                                                                    |
+| Hybrid retrieval (vectors + BM25 + exact names, RRF, citations)          | Done                                      | `test_retrieval.py` passed with a stand-in embedder and in-memory Qdrant. **Not yet tried with the real model and server** |
+| Migrations 013 to 017                                                    | Done                                      | Upgraded, downgraded to 012 and upgraded again on a copy of the real database. All 15 runs and 74 findings were kept       |
+| Full Linux suite, 191 tests                                              | Ended 19:33 IST: 189 passed, **2 failed** | See step 1                                                                                                                 |
 
 `test_whole_site.py`, `test_browser_agent.py`, `test_saved_tests.py` and `test_pause_resume.py` passed on Linux with the V3 code.
 
@@ -61,10 +61,10 @@ BugPilot is an autonomous QA tool: it opens a web app in a real browser, fills i
 
 Added after the first run ended. Two failures:
 
-| Test | Cause | State at 19:40 IST |
-| ---- | ----- | ------------------ |
-| `test_staff_app.py::test_the_correct_build_is_clean` | A form that is skipped from the start had an empty coverage table | `form_workflow` in `workflows.py` was changed at 19:34 and now fills it. Not yet confirmed by a full run |
-| `test_workflows.py::test_the_value_table_can_be_searched_sorted_and_exported` | A fault of the test: its `store` fixture builds `Settings` without `database_url`, so `delete_project` connects to `localhost:5432`. On Windows that is the real database, where the test passes by luck | Open. Add `database_url=database_url` to `Settings(...)` in the fixture |
+| Test                                                                          | Cause                                                                                                                                                                                                    | State at 19:40 IST                                                                                       |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `test_staff_app.py::test_the_correct_build_is_clean`                          | A form that is skipped from the start had an empty coverage table                                                                                                                                        | `form_workflow` in `workflows.py` was changed at 19:34 and now fills it. Not yet confirmed by a full run |
+| `test_workflows.py::test_the_value_table_can_be_searched_sorted_and_exported` | A fault of the test: its `store` fixture builds `Settings` without `database_url`, so `delete_project` connects to `localhost:5432`. On Windows that is the real database, where the test passes by luck | Open. Add `database_url=database_url` to `Settings(...)` in the fixture                                  |
 
 The log of the current run is `linux-L.txt`, in a temporary folder on the machine it ran on. To run it again:
 
@@ -81,6 +81,7 @@ Read the output, not only the exit code. Fix causes, do not skip tests.
 3. `docker compose build api && docker compose up -d`. One image serves api, worker, dispatcher and migrate. The `migrate` service applies 013 to 017.
 4. `cd apps/web && node_modules/.bin/vite build`
 5. Restart the dashboard on port 3000. It was started by the Claude Code session and ends with it.
+
    ```bash
    cd apps/web && node_modules/.bin/srvx serve --prod --host 127.0.0.1 --port 3000 --static ../client dist/server/server.js
    ```
@@ -146,25 +147,25 @@ node_modules/.bin/tsc --noEmit ; node_modules/.bin/vitest run
 
 When this was written, ruff, pyright, biome and tsc were clean and the 45 frontend tests passed.
 
-| Rule | Why |
-| ---- | --- |
-| A new table goes into `deletion.py` | Otherwise deleting a project fails or leaves data |
-| A new API function that changes something goes into `access.NEEDS` | It decides which role may call it |
-| Next migration is 021. Compare the model with a migrated database | SQLite tests do not see a constraint that only exists in PostgreSQL. This hid a real defect once |
-| `knowledge_chunks` holds documents and derived records | Filter by `kind == "document"` for real documents |
-| Product facts from a model or a guess stay `inferred` | Only a person or an accepted requirement makes them `approved` |
-| A suspected defect is repeated before it is called verified | `classify_reproduction` in `findings.py` |
+| Rule                                                               | Why                                                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| A new table goes into `deletion.py`                                | Otherwise deleting a project fails or leaves data                                                |
+| A new API function that changes something goes into `access.NEEDS` | It decides which role may call it                                                                |
+| Next migration is 021. Compare the model with a migrated database  | SQLite tests do not see a constraint that only exists in PostgreSQL. This hid a real defect once |
+| `knowledge_chunks` holds documents and derived records             | Filter by `kind == "document"` for real documents                                                |
+| Product facts from a model or a guess stay `inferred`              | Only a person or an accepted requirement makes them `approved`                                   |
+| A suspected defect is repeated before it is called verified        | `classify_reproduction` in `findings.py`                                                         |
 
 ## Where things are
 
-| Topic | Files in `packages/core/src/bugpilot_core` unless noted |
-| ----- | ---- |
-| LangGraph run | `agent.py`, `browser.py`, `page_scripts.py` |
-| Workflows, value table, gate | `workflows.py`, `workflow_store.py` |
-| Test values and oracles | `data.py`, `assertions.py`, `search.py`, `findings.py`, `regression.py` |
-| Fix with AI | `fix_prompt.py`, `apps/api/src/bugpilot_api/fixing.py` |
-| Navigation memory | `navigation.py`, `navigation_store.py` |
-| Product knowledge | `product.py`, `product_store.py`, `limits.py` |
-| Retrieval | `retrieval.py`, `knowledge.py`, `knowledge_records.py` |
-| Worker | `apps/worker/src/bugpilot_worker/main.py` |
-| Dashboard | `apps/web/src/features/{runs,navigation,product,findings}` |
+| Topic                        | Files in `packages/core/src/bugpilot_core` unless noted                 |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| LangGraph run                | `agent.py`, `browser.py`, `page_scripts.py`                             |
+| Workflows, value table, gate | `workflows.py`, `workflow_store.py`                                     |
+| Test values and oracles      | `data.py`, `assertions.py`, `search.py`, `findings.py`, `regression.py` |
+| Fix with AI                  | `fix_prompt.py`, `apps/api/src/bugpilot_api/fixing.py`                  |
+| Navigation memory            | `navigation.py`, `navigation_store.py`                                  |
+| Product knowledge            | `product.py`, `product_store.py`, `limits.py`                           |
+| Retrieval                    | `retrieval.py`, `knowledge.py`, `knowledge_records.py`                  |
+| Worker                       | `apps/worker/src/bugpilot_worker/main.py`                               |
+| Dashboard                    | `apps/web/src/features/{runs,navigation,product,findings}`              |

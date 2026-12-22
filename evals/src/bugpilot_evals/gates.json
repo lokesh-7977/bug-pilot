@@ -1,1 +1,21 @@
-{"version":3,"minimum":{"scope":1,"assertion":1,"route":1,"retrieval":0.95,"memory":1,"product":1,"workflow":1},"max_drop":0.02,"rag":{"found":0.95,"first":0.7,"answered":1,"refused":0.6,"isolated":1,"found_without_vectors":0.7}}
+{
+  "version": 3,
+  "minimum": {
+    "scope": 1,
+    "assertion": 1,
+    "route": 1,
+    "retrieval": 0.95,
+    "memory": 1,
+    "product": 1,
+    "workflow": 1
+  },
+  "max_drop": 0.02,
+  "rag": {
+    "found": 0.95,
+    "first": 0.7,
+    "answered": 1,
+    "refused": 0.6,
+    "isolated": 1,
+    "found_without_vectors": 0.7
+  }
+}

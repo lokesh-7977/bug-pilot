@@ -18,15 +18,15 @@ Two independent CLI reports produced zero change on all seven metrics. Removing 
 
 The local CLI and the Demo project Celery job both completed 168 cases under gate version 2. Use bugpilot eval run --dataset all --output candidate.json followed by bugpilot eval gate --run candidate.json. The original local report is .backup/results168.json.
 
-| Component | Passed | Wilson 95% interval |
-|---|---:|---:|
-| Scope | 20/20 | 83.9–100% |
-| Submission assertions | 20/20 | 83.9–100% |
-| Route normalization | 40/40 | 91.2–100% |
-| Lexical retrieval at rank one | 40/40 | 91.2–100% |
-| Navigation memory | 16/16 | 80.6–100% |
-| Product facts | 16/16 | 80.6–100% |
-| Workflow gate | 16/16 | 80.6–100% |
+| Component                     | Passed | Wilson 95% interval |
+| ----------------------------- | -----: | ------------------: |
+| Scope                         |  20/20 |           83.9–100% |
+| Submission assertions         |  20/20 |           83.9–100% |
+| Route normalization           |  40/40 |           91.2–100% |
+| Lexical retrieval at rank one |  40/40 |           91.2–100% |
+| Navigation memory             |  16/16 |           80.6–100% |
+| Product facts                 |  16/16 |           80.6–100% |
+| Workflow gate                 |  16/16 |           80.6–100% |
 
 ## Browser graph
 

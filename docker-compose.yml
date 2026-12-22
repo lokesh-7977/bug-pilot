@@ -130,7 +130,17 @@ services:
     environment:
       REDIS_URL: redis://redis:6379/0
     networks: [data]
-    command: ["celery", "-A", "bugpilot_evals.worker:app", "worker", "-Q", "evaluations", "--concurrency=1", "--loglevel=WARNING"]
+    command:
+      [
+        "celery",
+        "-A",
+        "bugpilot_evals.worker:app",
+        "worker",
+        "-Q",
+        "evaluations",
+        "--concurrency=1",
+        "--loglevel=WARNING",
+      ]
     volumes:
       - ./evals/src/bugpilot_evals/datasets/holdout:/app/evals/src/bugpilot_evals/datasets/holdout:ro
     mem_limit: 768m
