@@ -30,6 +30,7 @@ COPY apps/cli apps/cli
 # Only the evaluator receives private labels. Keep them out of every runtime layer.
 COPY evals/src/bugpilot_evals/*.py evals/src/bugpilot_evals/gates.json evals/src/bugpilot_evals/
 COPY evals/src/bugpilot_evals/apps evals/src/bugpilot_evals/apps
+COPY evals/src/bugpilot_evals/rag evals/src/bugpilot_evals/rag
 COPY evals/src/bugpilot_evals/datasets/development evals/src/bugpilot_evals/datasets/development
 COPY evals/src/bugpilot_evals/datasets/validation evals/src/bugpilot_evals/datasets/validation
 COPY evals/src/bugpilot_evals/datasets/adversarial evals/src/bugpilot_evals/datasets/adversarial

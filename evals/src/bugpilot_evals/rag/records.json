@@ -1,0 +1,140 @@
+[
+  {
+    "kind": "requirement",
+    "ref": "REQ-1",
+    "title": "Checkout",
+    "text": "Accepted requirement. The checkout shows the total with shipping and VAT before the button Buy now can be pressed."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-2",
+    "title": "Checkout",
+    "text": "Accepted requirement. A voucher code can be used once per customer and is not combined with other discounts."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-3",
+    "title": "Accounts",
+    "text": "Accepted requirement. A reset link for a forgotten password works once and expires after 60 minutes."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-4",
+    "title": "Accounts",
+    "text": "Accepted requirement. Two accounts can never share one email address, regardless of upper and lower case."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-5",
+    "title": "Catalog",
+    "text": "Accepted requirement. When a search has no results, the page says so and suggests three popular categories."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-6",
+    "title": "Staff portal",
+    "text": "Accepted requirement. An Agent never sees the full credit card number, only the last four digits."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-7",
+    "title": "Invoices",
+    "text": "Accepted requirement. Customers can download every invoice of the last ten years as PDF."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-12",
+    "title": "Basket",
+    "text": "Accepted requirement. Two quick clicks on Buy now create only one order."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-21",
+    "title": "Basket",
+    "text": "Proposed, not accepted yet. A basket can be shared with a colleague by a link."
+  },
+  {
+    "kind": "requirement",
+    "ref": "REQ-23",
+    "title": "Accessibility",
+    "text": "Accepted requirement. All dialogs can be closed with the Escape key and give the focus back to the button that opened them."
+  },
+  {
+    "kind": "api",
+    "ref": "POST /api/orders",
+    "title": "Orders",
+    "text": "Place an order\nGroup: Orders\nField items: array, required\nField voucher: string\nField addressId: string, required\nAnswers: 201, 400, 409\nNeeds a login"
+  },
+  {
+    "kind": "api",
+    "ref": "GET /api/orders/{id}",
+    "title": "Orders",
+    "text": "Read one order\nGroup: Orders\nParameter id in path, required\nAnswers: 200, 404\nNeeds a login"
+  },
+  {
+    "kind": "api",
+    "ref": "POST /api/orders/{id}/refunds",
+    "title": "Refunds",
+    "text": "Refund an order in part or completely\nGroup: Refunds\nField amountCents: integer, required, at least 1, not above 100000\nField reason: string, required, one of damaged, late, other\nAnswers: 201, 403, 422\nNeeds a login"
+  },
+  {
+    "kind": "api",
+    "ref": "PATCH /api/articles/{sku}",
+    "title": "Catalog",
+    "text": "Change an article\nGroup: Catalog\nField price: number, at least 0.01\nField stock: integer, at least 0\nAnswers: 200, 403, 404\nNeeds a login"
+  },
+  {
+    "kind": "api",
+    "ref": "GET /api/articles",
+    "title": "Catalog",
+    "text": "Search articles\nGroup: Catalog\nParameter q in query\nParameter page in query\nParameter pageSize in query, not above 100\nAnswers: 200"
+  },
+  {
+    "kind": "api",
+    "ref": "POST /api/sessions",
+    "title": "Accounts",
+    "text": "Sign in\nGroup: Accounts\nField email: string, required\nField password: string, required\nAnswers: 201, 401, 429"
+  },
+  {
+    "kind": "code",
+    "ref": "/checkout",
+    "source": "src/pages/checkout.tsx",
+    "text": "Page /checkout, defined in src/pages/checkout.tsx line 18"
+  },
+  {
+    "kind": "code",
+    "ref": "/staff/refunds",
+    "source": "src/pages/staff/refunds.tsx",
+    "text": "Page /staff/refunds, defined in src/pages/staff/refunds.tsx line 42"
+  },
+  {
+    "kind": "screen",
+    "ref": "/account/profile",
+    "title": "Profile",
+    "text": "Screen “Profile”. Buttons: Save changes, Delete account, Change password. Fields: Display name, Phone, Language, Newsletter."
+  },
+  {
+    "kind": "screen",
+    "ref": "/staff/articles/new",
+    "title": "New article",
+    "text": "Screen “New article”. Buttons: Save article, Add picture, Discard. Fields: Article number, EAN, Name, Price, Stock, Category."
+  },
+  {
+    "kind": "finding",
+    "ref": "Voucher accepted twice",
+    "title": "business rule",
+    "text": "Verified defect. Expected: a voucher works once per customer. Actual: the same voucher was taken again in a second browser window."
+  },
+  {
+    "kind": "finding",
+    "ref": "Stock can become negative",
+    "title": "validation",
+    "text": "Verified defect. Expected: Stock refuses values below zero. Actual: the form New article saved a stock of -3."
+  },
+  {
+    "kind": "finding",
+    "ref": "Dialog keeps the focus",
+    "title": "accessibility",
+    "text": "Verified defect. Expected: Escape closes the dialog Add picture. Actual: nothing happened when Escape was pressed."
+  }
+]

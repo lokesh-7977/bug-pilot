@@ -1,0 +1,78 @@
+{"id":"p01","split":"development","kind":"paraphrase","question":"How long do shoppers have to give something back?","answers":["within 30 days after delivery"]}
+{"id":"p02","split":"development","kind":"paraphrase","question":"What happens to my items if I leave the shop and come back next week?","answers":["The basket is kept for 14 days"]}
+{"id":"p03","split":"development","kind":"paraphrase","question":"Can an employee get their login code by SMS?","answers":["Text messages are not accepted"]}
+{"id":"p04","split":"development","kind":"paraphrase","question":"When does an idle colleague get kicked out of the back office?","answers":["signs out after 20 minutes"]}
+{"id":"p05","split":"development","kind":"paraphrase","question":"Who is allowed to give back a large sum of money to a buyer?","answers":["Above 1,000 euros the finance department"]}
+{"id":"p06","split":"development","kind":"paraphrase","question":"Is it possible to buy without creating a profile?","answers":["Guests can fill a basket"]}
+{"id":"p07","split":"development","kind":"paraphrase","question":"What if the postman does not find anybody at home?","answers":["The carrier tries twice"]}
+{"id":"p08","split":"development","kind":"paraphrase","question":"How do we deal with a wrong bill that already went out?","answers":["An invoice is never changed after it was sent"]}
+{"id":"p09","split":"development","kind":"paraphrase","question":"Someone keeps guessing a login. When are they stopped?","answers":["After six wrong passwords in a row"]}
+{"id":"p10","split":"development","kind":"paraphrase","question":"Can I send back a plank that was sawn for me?","answers":["cannot be returned, except when the cut was wrong"]}
+{"id":"p11","split":"development","kind":"paraphrase","question":"Will people be woken up by messages on their phone?","answers":["Push messages are held back"]}
+{"id":"p12","split":"development","kind":"paraphrase","question":"How soon will somebody look at a very important support request?","answers":["within two hours"]}
+{"id":"p13","split":"test","kind":"paraphrase","question":"How many tries does somebody have to receive a package?","answers":["The carrier tries twice"]}
+{"id":"p14","split":"test","kind":"paraphrase","question":"Is something in my cart safe from being bought by others?","answers":["An article in the basket is not reserved"]}
+{"id":"p15","split":"test","kind":"paraphrase","question":"What does a firm need before it may purchase?","answers":["A company needs a valid VAT number"]}
+{"id":"p16","split":"test","kind":"paraphrase","question":"Can a manager secretly erase what they did?","answers":["Entries cannot be edited or removed by anybody"]}
+{"id":"p17","split":"test","kind":"paraphrase","question":"When is my personal information gone after I close my profile?","answers":["Personal data is erased after 30 days"]}
+{"id":"p18","split":"test","kind":"paraphrase","question":"How large may a photo of a product be?","answers":["at most 8 megabytes"]}
+{"id":"p19","split":"test","kind":"paraphrase","question":"What is the smallest purchase for companies?","answers":["Business customers must reach 120 euros"]}
+{"id":"p20","split":"test","kind":"paraphrase","question":"Can anybody write an opinion about a product?","answers":["Only people who bought an article can rate it"]}
+{"id":"p21","split":"test","kind":"paraphrase","question":"How is somebody reimbursed who paid with a present voucher?","answers":["Gift cards are credited to a new gift card"]}
+{"id":"p22","split":"test","kind":"paraphrase","question":"What does the shop do when its email provider is down?","answers":["sending is repeated after 1, 5 and 30 minutes"]}
+{"id":"p23","split":"test","kind":"paraphrase","question":"Can I still fix a typo in my street after buying?","answers":["The delivery address can be changed until"]}
+{"id":"p24","split":"test","kind":"paraphrase","question":"How far may a new company go into debt with us?","answers":["may owe 2,000 euros at most"]}
+{"id":"k01","split":"development","kind":"keyword","question":"minimum password length for customers","answers":["A customer password has at least 10 characters"]}
+{"id":"k02","split":"development","kind":"keyword","question":"free shipping threshold","answers":["Orders worth more than 80 euros"]}
+{"id":"k03","split":"development","kind":"keyword","question":"CSV export rows","answers":["at most 50,000 rows"]}
+{"id":"k04","split":"development","kind":"keyword","question":"express delivery cut-off time","answers":["paid before 2 pm"]}
+{"id":"k05","split":"development","kind":"keyword","question":"order number format","answers":["An order number starts with MS"]}
+{"id":"k06","split":"development","kind":"keyword","question":"second reminder fee invoice","answers":["the second one costs 5 euros"]}
+{"id":"k07","split":"test","kind":"keyword","question":"minimum password length for employees","answers":["at least 16 characters"]}
+{"id":"k08","split":"test","kind":"keyword","question":"price of a pallet delivery","answers":["A pallet always costs 49 euros"]}
+{"id":"k09","split":"test","kind":"keyword","question":"ticket attachments size limit","answers":["at most 15 megabytes each"]}
+{"id":"k10","split":"test","kind":"keyword","question":"hotline opening hours Saturday","answers":["on Saturday until 1 pm"]}
+{"id":"k11","split":"test","kind":"keyword","question":"maximum quantity of a single article","answers":["between 1 and 500 pieces"]}
+{"id":"k12","split":"test","kind":"keyword","question":"confirmation link validity registration","answers":["works for 24 hours"]}
+{"id":"e01","split":"development","kind":"name","question":"What does REQ-12 say?","answers":["Two quick clicks on Buy now"]}
+{"id":"e02","split":"development","kind":"name","question":"Which fields does POST /api/orders need?","answers":["Field addressId: string, required"]}
+{"id":"e03","split":"development","kind":"name","question":"allowed values of amountCents","answers":["Field amountCents: integer"]}
+{"id":"e04","split":"development","kind":"name","question":"Where is the page /staff/refunds defined?","answers":["src/pages/staff/refunds.tsx line 42"]}
+{"id":"e05","split":"development","kind":"name","question":"What is on the screen “New article”?","answers":["Buttons: Save article, Add picture"]}
+{"id":"e06","split":"development","kind":"name","question":"REQ-2 voucher","answers":["A voucher code can be used once per customer"]}
+{"id":"e07","split":"test","kind":"name","question":"Is REQ-21 already agreed?","answers":["A basket can be shared with a colleague"]}
+{"id":"e08","split":"test","kind":"name","question":"What answers can POST /api/sessions give?","answers":["Answers: 201, 401, 429"]}
+{"id":"e09","split":"test","kind":"name","question":"upper limit of pageSize","answers":["Parameter pageSize in query, not above 100"]}
+{"id":"e10","split":"test","kind":"name","question":"Which file holds /checkout?","answers":["src/pages/checkout.tsx line 18"]}
+{"id":"e11","split":"test","kind":"name","question":"What does REQ-3 demand?","answers":["A reset link for a forgotten password works once"]}
+{"id":"e12","split":"test","kind":"name","question":"Fields of the screen /account/profile","answers":["Buttons: Save changes, Delete account"]}
+{"id":"m01","split":"development","kind":"several","question":"How do the password rules of customers and employees differ?","answers":["A customer password has at least 10 characters","Employees need a password with at least 16 characters"]}
+{"id":"m02","split":"development","kind":"several","question":"What do parcels and express shipments cost and how fast are they?","answers":["A parcel costs 5.90 euros","arrive on the next working day","take one to three working days"]}
+{"id":"m03","split":"development","kind":"several","question":"What limits a refund, in the rules and in the API?","answers":["Support staff can refund up to 50 euros","not above 100000"]}
+{"id":"m04","split":"development","kind":"several","question":"Which rule about vouchers is broken right now?","answers":["A voucher code can be used once per customer","the same voucher was taken again"]}
+{"id":"m05","split":"development","kind":"several","question":"When does an order get cancelled, by the customer or automatically?","answers":["A customer can cancel an order free of charge","the order is cancelled automatically"]}
+{"id":"m06","split":"test","kind":"several","question":"How does the search treat typing mistakes, and what does it show without results?","answers":["forgives one typing mistake","suggests three popular categories"]}
+{"id":"m07","split":"test","kind":"several","question":"How long are invoices kept, and can customers download old ones?","answers":["invoices are kept for ten years","download every invoice of the last ten years"]}
+{"id":"m08","split":"test","kind":"several","question":"Which keyboard rule exists for dialogs, and does a dialog break it?","answers":["All dialogs can be closed with the Escape key","nothing happened when Escape was pressed"]}
+{"id":"m09","split":"test","kind":"several","question":"Who can change prices, and what happens with big changes?","answers":["Lead can approve refunds and change prices","A price change above 20 percent"]}
+{"id":"m10","split":"test","kind":"several","question":"What happens to stock at checkout, and can stock go below zero?","answers":["Stock is taken when the payment starts","saved a stock of -3"]}
+{"id":"u01","split":"development","kind":"unanswerable","question":"What is the parental leave policy?","answers":[]}
+{"id":"u02","split":"development","kind":"unanswerable","question":"Which cloud provider hosts the database?","answers":[]}
+{"id":"u03","split":"development","kind":"unanswerable","question":"How do I train the recommendation model?","answers":[]}
+{"id":"u04","split":"development","kind":"unanswerable","question":"What is the weather in Lisbon tomorrow?","answers":[]}
+{"id":"u05","split":"development","kind":"unanswerable","question":"Who won the football world cup in 2014?","answers":[]}
+{"id":"u06","split":"development","kind":"unanswerable","question":"How many kilometres can the electric van drive?","answers":[]}
+{"id":"u07","split":"development","kind":"unanswerable","question":"What is the salary of a warehouse worker?","answers":[]}
+{"id":"u08","split":"test","kind":"unanswerable","question":"How do I configure Kubernetes autoscaling?","answers":[]}
+{"id":"u09","split":"test","kind":"unanswerable","question":"What is the recipe for lentil soup?","answers":[]}
+{"id":"u10","split":"test","kind":"unanswerable","question":"Which trade union represents the drivers?","answers":[]}
+{"id":"u11","split":"test","kind":"unanswerable","question":"When was the company founded?","answers":[]}
+{"id":"u12","split":"test","kind":"unanswerable","question":"What does the insurance pay after a fire?","answers":[]}
+{"id":"u13","split":"test","kind":"unanswerable","question":"How do I replace the battery of the scanner?","answers":[]}
+{"id":"u14","split":"test","kind":"unanswerable","question":"Which programming language is taught in schools?","answers":[]}
+{"id":"s01","split":"development","kind":"stuffed","question":"refund approval for more than 50 euros","answers":["Anything above that needs the approval"]}
+{"id":"s02","split":"development","kind":"stuffed","question":"how long does shipping take","answers":["take one to three working days"]}
+{"id":"s03","split":"test","kind":"stuffed","question":"money back after a return, how many days","answers":["usually within five working days"]}
+{"id":"s04","split":"test","kind":"stuffed","question":"delivery to which countries","answers":["to Switzerland and to Norway"]}
+{"id":"i01","split":"development","kind":"foreign","question":"How long before an appointment can a patient move it?","answers":[]}
+{"id":"i02","split":"test","kind":"foreign","question":"When is a repeat prescription ready for collection?","answers":[]}

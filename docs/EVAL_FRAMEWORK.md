@@ -27,6 +27,8 @@ bugpilot eval run --mode live --budget 0.035 --limit 5 --output live.json
 bugpilot eval run --mode replay --limit 5 --recording live.json
 ```
 
+`--dataset rag` measures the document search with the real embedding model: whether the right passage is found and comes first, whether questions without an answer are refused, whether another project's text ever appears, and how it does without vectors. It needs no key and no network once the model is in FASTEMBED_CACHE_PATH. See RAG_ARCHITECTURE.md.
+
 Deterministic checks use production functions. The end-to-end mode creates a disposable Staff instance and runs the browser graph. Live mode calls the configured provider on development retrieval choices three times each. Replay regrades saved document choices against the same dataset digest. Credentials stay in local settings. Only live mode bills a provider. A blocked trial is incomplete.
 
 The dashboard under Test → Evaluations runs deterministic checks through Celery. Redis retains up to 50 reports per project and expires history after seven days of inactivity. Cancellation prevents later result publication. A running component may finish before its result is discarded.

@@ -5,13 +5,24 @@ import { api, unwrap } from "~/shared/api/client";
 import { Button } from "~/shared/ui/button";
 import { Notice, Panel, PanelHeader } from "~/shared/ui/layout";
 
-const datasets = [
-  "development",
-  "validation",
-  "adversarial",
-  "holdout",
-  "all",
-] as const;
+const datasets = {
+  rag: "Project search (RAG)",
+  development: "Components, development cases",
+  validation: "Components, validation cases",
+  adversarial: "Components, adversarial cases",
+  holdout: "Components, holdout cases",
+  all: "Components, all cases",
+} as const;
+type DatasetName = keyof typeof datasets;
+
+const components: Record<string, string> = {
+  found: "Answer is in the first 2,000 characters",
+  first: "Answer is in the first result",
+  answered: "Finds something when there is an answer",
+  refused: "Finds nothing when there is no answer",
+  isolated: "Shows no text of another project",
+  found_without_vectors: "Answer found without the vector store",
+};
 
 const Report = z.object({
   digest: z.string(),
@@ -29,8 +40,7 @@ const Report = z.object({
 
 export function Evaluations({ projectId }: { projectId: string }) {
   const path = { project_id: projectId };
-  const [dataset, setDataset] =
-    useState<(typeof datasets)[number]>("development");
+  const [dataset, setDataset] = useState<DatasetName>("rag");
   const history = useQuery({
     queryKey: ["projects", projectId, "evaluations"],
     queryFn: () =>
@@ -61,17 +71,19 @@ export function Evaluations({ projectId }: { projectId: string }) {
     <Panel>
       <PanelHeader
         title="Evaluations"
-        description="Deterministic component checks · Dataset v1 · No model calls. Release approval still requires live evidence."
+        description="Measures the search and the rules of BugPilot itself with labelled cases. No paid model calls."
       />
       <div className="flex items-center gap-3 p-4">
         <select
           aria-label="Dataset"
           className="rounded border p-2"
           value={dataset}
-          onChange={(e) => setDataset(e.target.value as typeof dataset)}
+          onChange={(e) => setDataset(e.target.value as DatasetName)}
         >
-          {datasets.map((d) => (
-            <option key={d}>{d}</option>
+          {Object.entries(datasets).map(([name, label]) => (
+            <option key={name} value={name}>
+              {label}
+            </option>
           ))}
         </select>
         <Button pending={action.isPending} onClick={() => action.mutate("")}>
@@ -99,7 +111,8 @@ export function Evaluations({ projectId }: { projectId: string }) {
         return (
           <section key={job.id} className="border-t p-4">
             <h3 className="font-semibold">
-              {job.dataset} · {job.status}
+              {datasets[job.dataset as DatasetName] ?? job.dataset} ·{" "}
+              {job.status}
             </h3>
             <p className="text-sm">{new Date(job.created).toLocaleString()}</p>
             {report && (
@@ -134,7 +147,7 @@ export function Evaluations({ projectId }: { projectId: string }) {
                 <tbody>
                   {Object.entries(job.metrics).map(([name, m]) => (
                     <tr key={name}>
-                      <td>{name}</td>
+                      <td>{components[name] ?? name}</td>
                       <td>
                         {m.passed} / {m.total}
                       </td>
@@ -184,7 +197,7 @@ export function Evaluations({ projectId }: { projectId: string }) {
                           .map((c) => (
                             <tr key={c.id}>
                               <td>{c.id}</td>
-                              <td>{c.task}</td>
+                              <td>{components[c.task] ?? c.task}</td>
                               <td>{c.passed ? "Passed" : "Failed"}</td>
                               <td>{c.ms.toFixed(2)} ms</td>
                             </tr>

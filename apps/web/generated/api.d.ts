@@ -6848,7 +6848,7 @@ export interface operations {
     start_evaluation_projects__project_id__v1_evaluations_post: {
         parameters: {
             query: {
-                dataset: "development" | "validation" | "adversarial" | "holdout" | "all";
+                dataset: "development" | "validation" | "adversarial" | "holdout" | "all" | "rag";
             };
             header?: never;
             path: {

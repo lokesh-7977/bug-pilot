@@ -770,7 +770,8 @@
                 "validation",
                 "adversarial",
                 "holdout",
-                "all"
+                "all",
+                "rag"
               ],
               "type": "string",
               "title": "Dataset"

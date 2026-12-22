@@ -133,7 +133,7 @@ services:
     command: ["celery", "-A", "bugpilot_evals.worker:app", "worker", "-Q", "evaluations", "--concurrency=1", "--loglevel=WARNING"]
     volumes:
       - ./evals/src/bugpilot_evals/datasets/holdout:/app/evals/src/bugpilot_evals/datasets/holdout:ro
-    mem_limit: 512m
+    mem_limit: 768m
     restart: on-failure
     depends_on:
       redis: { condition: service_healthy }

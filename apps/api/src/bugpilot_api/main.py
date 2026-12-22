@@ -592,7 +592,8 @@ def export_evaluation(project_id: str, job_id: str, who: Auth,
 
 @app.post("/projects/{project_id}/v1/evaluations", status_code=202)
 def start_evaluation(project_id: str, who: Auth,
-                     dataset: Literal["development", "validation", "adversarial", "holdout", "all"]) -> Job:
+                     dataset: Literal["development", "validation", "adversarial", "holdout", "all",
+                                      "rag"]) -> Job:
     history = evaluation_history(project_id, who)
     job = history.create(dataset)
     if not job:

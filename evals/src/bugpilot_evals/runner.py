@@ -106,6 +106,10 @@ def score(n: int, total: int) -> dict:
 
 
 def evaluate(dataset: str) -> dict:
+    if dataset == "rag":
+        from bugpilot_evals import rag
+
+        return rag.evaluate()
     items = cases(dataset)
     digest = hashlib.sha256()
     rows = []
@@ -139,33 +143,48 @@ def evaluate(dataset: str) -> dict:
     }
 
 
-def gate(metrics: dict) -> str:
-    for task, minimum in RULES["minimum"].items():
+def gate(metrics: dict, rules: str = "minimum") -> str:
+    for task, minimum in RULES[rules].items():
         rate = metrics.get(task, {}).get("rate")
         if rate is None or rate < minimum:
             return "failed"
     return "passed"
 
 
+def rules_for(dataset: str) -> str:
+    return "rag" if dataset == "rag" else "minimum"
+
+
+def wanted(dataset: str) -> tuple[str, dict[str, tuple[str, int]]]:
+    """The hash of a dataset, and the task and time limit of everything it measures."""
+    if dataset == "rag":
+        from bugpilot_evals import rag
+
+        return rag.digest(), {key: (task, limit) for key, task, limit in rag.expected_rows()}
+    items = cases(dataset)
+    digest = hashlib.sha256("".join(i.model_dump_json() for i in items).encode()).hexdigest()
+    return digest, {case.id: (case.task, case.timeout_ms) for case in items}
+
+
 def checked_report(path: Path) -> dict:
     report = json.loads(path.read_text(encoding="utf8"))
-    items = cases(report["dataset"])
-    digest = hashlib.sha256("".join(i.model_dump_json() for i in items).encode()).hexdigest()
+    digest, expected = wanted(report["dataset"])
     if report["digest"] != digest or report["mode"] != "deterministic":
         raise ValueError("Report is not for the installed dataset")
-    expected = {case.id: case for case in items}
-    passed = {task: 0 for task in RULES["minimum"]}
+    rules = rules_for(report["dataset"])
+    passed = {task: 0 for task in RULES[rules]}
+    totals = {task: sum(kind == task for kind, _ in expected.values()) for task in passed}
     for row in report["cases"]:
-        case = expected.pop(row["id"])
-        if case.task != row["task"] or type(row["passed"]) is not bool:
+        task, limit = expected.pop(row["id"])
+        if task != row["task"] or type(row["passed"]) is not bool:
             raise ValueError("Invalid evidence")
         if not 0 <= row["ms"] < math.inf:
             raise ValueError("Invalid timing")
-        passed[case.task] += int(row["passed"] and row["ms"] <= case.timeout_ms)
+        passed[task] += int(row["passed"] and row["ms"] <= limit)
     if expected:
         raise ValueError("Missing cases")
-    metrics = {task: score(n, sum(i.task == task for i in items)) for task, n in passed.items()}
-    report.update(metrics=metrics, gate=gate(metrics))
+    metrics = {task: score(n, totals[task]) for task, n in passed.items()}
+    report.update(metrics=metrics, gate=gate(metrics, rules))
     return report
 
 
@@ -182,7 +201,8 @@ def cli(argv: list[str]) -> int:
     calibration.add_argument("--ratings", type=Path, required=True)
     for action in ("validate", "run"):
         command = sub.add_parser(action)
-        command.add_argument("--dataset", choices=(*SPLITS, "smoke", "all"), default="smoke")
+        # rag loads the embedding model, so it is not a part of all.
+        command.add_argument("--dataset", choices=(*SPLITS, "smoke", "all", "rag"), default="smoke")
         if action == "run":
             command.add_argument("--output", type=Path)
             command.add_argument(
@@ -224,7 +244,7 @@ def cli(argv: list[str]) -> int:
             print(json.dumps(calibrate(args.report, args.ratings)))
             return 0
         if args.action == "validate":
-            print(len(cases(args.dataset)))
+            print(len(wanted(args.dataset)[1]))
             return 0
         if args.action == "run":
             if args.mode != "deterministic":
@@ -287,10 +307,11 @@ def cli(argv: list[str]) -> int:
         if a["digest"] != b["digest"] or a["mode"] != b["mode"]:
             raise ValueError("Incompatible reports")
         delta = {
-            key: b["metrics"][key]["rate"] - a["metrics"][key]["rate"] for key in RULES["minimum"]
+            key: b["metrics"][key]["rate"] - a["metrics"][key]["rate"]
+            for key in RULES[rules_for(a["dataset"])]
         }
         print(json.dumps(delta))
-        return int(min(delta.values()) < -RULES["max_drop"] or gate(b["metrics"]) != "passed")
+        return int(min(delta.values()) < -RULES["max_drop"] or b["gate"] != "passed")
     except (OSError, KeyError, ValueError, TypeError):
         print("Cannot evaluate dataset or report")
         return 2

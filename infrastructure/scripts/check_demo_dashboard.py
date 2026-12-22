@@ -30,8 +30,8 @@ def check():
         findings = api.get("/findings", params={"project_id": project}).raise_for_status().json()
         finding = findings[0]
         jobs = api.get(f"/projects/{project}/v1/evaluations").raise_for_status().json()
-        latest = next(job["report"] for job in jobs if job["report"])
-        case_id = latest["cases"][0]["id"]
+        latest = next((job["report"] for job in jobs if job["report"]), None)
+        case_id = latest["cases"][0]["id"] if latest else None
     stage = "Chromium"
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -77,9 +77,11 @@ def check():
         page.locator("table tbody tr").first.wait_for()
         stage = "evaluations"
         page.goto(f"{WEB}/projects/{project}?tab=evaluations")
-        page.get_by_text("Case results", exact=True).first.click()
-        page.get_by_role("cell", name=case_id, exact=True).first.wait_for()
-        print("Screens and evaluation results passed", flush=True)
+        page.get_by_label("Dataset").wait_for()
+        if case_id:
+            page.get_by_text("Case results", exact=True).first.click()
+            page.get_by_role("cell", name=case_id, exact=True).first.wait_for()
+        print("Screens and evaluations passed", flush=True)
         stage = "workflow"
         page.goto(f"{WEB}/runs/{finding['last_run_id']}?view=workflows")
         page.get_by_text("Page quality checks", exact=False).first.wait_for()

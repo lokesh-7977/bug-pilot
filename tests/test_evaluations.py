@@ -1,3 +1,6 @@
+import json
+
+import pytest
 from bugpilot_cli.main import affected
 from bugpilot_evals.runner import cases, evaluate, gate, observe, score
 
@@ -41,3 +44,27 @@ def test_impact_keeps_unmapped_cases():
     assert affected(tests, ["shop/cart.ts"]) == ["cart", "global"]
     assert affected(tests, ["staff/search.ts"]) == ["global"]
     assert not affected(tests, [])
+
+
+def test_the_search_evaluation_notices_a_bad_search(tmp_path, monkeypatch):
+    """With a stand-in for the model, which is loaded only by `bugpilot eval run --dataset rag`."""
+    from bugpilot_core import knowledge
+    from bugpilot_evals import rag
+    from bugpilot_evals.runner import checked_report
+    from test_retrieval import Embedder
+
+    monkeypatch.setattr(knowledge, "_embedder", lambda model: Embedder())
+    report = evaluate("rag")
+    assert {row["id"] for row in report["cases"]} == {key for key, *_ in rag.expected_rows()}
+    assert report["metrics"]["isolated"]["rate"] == 1
+    assert report["metrics"]["found_without_vectors"]["rate"] >= 0.7
+    path = tmp_path / "rag.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    assert checked_report(path)["metrics"] == report["metrics"]
+    path.write_text(json.dumps({**report, "cases": report["cases"][1:]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="Missing"):
+        checked_report(path)
+    # A search that finds nothing is perfect at staying silent, and still fails.
+    monkeypatch.setattr(knowledge, "retrieve", lambda *_, **__: knowledge.Retrieved([]))
+    blind = evaluate("rag")
+    assert blind["metrics"]["refused"]["rate"] == 1 and blind["gate"] == "failed"

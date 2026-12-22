@@ -285,7 +285,7 @@ def main(arguments: list[str] | None = None) -> int:
                 remote.add_argument("job")
             if argv[1] == "start":
                 remote.add_argument("--dataset", default="development",
-                                    choices=["development","validation","holdout","adversarial","all"])
+                                    choices=["development","validation","holdout","adversarial","all","rag"])
             request = remote.parse_args(argv[2:])
             try:
                 client = Client()

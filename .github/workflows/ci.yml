@@ -40,6 +40,7 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @bugpilot/web test
       - run: uv run bugpilot eval run --dataset smoke --output eval-smoke.json
+      - run: uv run bugpilot eval run --dataset rag --output eval-rag.json
       - if: github.event_name == 'schedule'
         run: uv run bugpilot eval run --dataset validation --output eval-validation.json
       - if: github.event_name == 'workflow_dispatch'
