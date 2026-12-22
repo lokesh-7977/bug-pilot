@@ -6,7 +6,6 @@ search goes on with words and names, and says so."""
 import hashlib
 import re
 from collections import OrderedDict
-from contextlib import closing
 from dataclasses import dataclass
 from functools import lru_cache
 from threading import Lock
@@ -110,9 +109,14 @@ def _settings(store: Store) -> Settings:
     return connections.apply(store, Settings())
 
 
+@lru_cache(maxsize=4)
+def _connect(url: str, key: str) -> QdrantClient:
+    return QdrantClient(url, api_key=key or None, timeout=10)
+
+
 def _client(settings: Settings) -> QdrantClient:
-    return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None,
-                        timeout=10)
+    """One connection for all searches, because opening one takes longer than a search."""
+    return _connect(settings.qdrant_url, settings.qdrant_api_key)
 
 
 @lru_cache(maxsize=1)
@@ -183,6 +187,7 @@ def _replace(store: Store, project_id: str, mine: tuple, wanted: list[KnowledgeC
 
     Vectors are written first and removed last, so a failure never leaves a text without a vector."""
     settings = _settings(store)
+    client = _client(settings)
     with store.session.begin() as session:
         stored = list(session.scalars(select(KnowledgeChunk).where(
             KnowledgeChunk.project_id == project_id, *mine)))
@@ -192,23 +197,22 @@ def _replace(store: Store, project_id: str, mine: tuple, wanted: list[KnowledgeC
                    if key not in before or before[key].content_hash != row.content_hash]
         gone = [key for key in before if key not in after]
         counts = {"changed": len(changed), "removed": len(gone), "embedded": 0}
-        with closing(_client(settings)) as client:
-            if changed:
-                reused = _known_vectors(client, settings.qdrant_collection, project_id, stored)
-                counts["embedded"] = _write_vectors(
-                    client, settings.qdrant_collection, project_id, changed, reused)
-            # First what is gone: a record of an older version may stand in the same place.
-            for key in gone:
-                session.delete(before[key])
-            session.flush()
-            for key, row in after.items():
-                if key in before:
-                    for name in FIELDS:
-                        setattr(before[key], name, getattr(row, name))
-                else:
-                    session.add(row)
-            session.flush()
-            _delete_points(client, settings.qdrant_collection, project_id, gone)
+        if changed:
+            reused = _known_vectors(client, settings.qdrant_collection, project_id, stored)
+            counts["embedded"] = _write_vectors(
+                client, settings.qdrant_collection, project_id, changed, reused)
+        # First what is gone: a record of an older version may stand in the same place.
+        for key in gone:
+            session.delete(before[key])
+        session.flush()
+        for key, row in after.items():
+            if key in before:
+                for name in FIELDS:
+                    setattr(before[key], name, getattr(row, name))
+            else:
+                session.add(row)
+        session.flush()
+        _delete_points(client, settings.qdrant_collection, project_id, gone)
     _forget(project_id)
     return counts
 
@@ -255,8 +259,7 @@ def reindex_documents(store: Store, project_id: str) -> int:
         for row in old:
             row.content_hash = _hash(embedded_text(row))
         if old:
-            with closing(_client(settings)) as client:
-                _write_vectors(client, settings.qdrant_collection, project_id, old, {})
+            _write_vectors(_client(settings), settings.qdrant_collection, project_id, old, {})
     if old:
         _forget(project_id)
     return len(old)
@@ -302,15 +305,15 @@ def _word_index(session: Session, project_id: str) -> WordIndex:
 
 def _by_meaning(store: Store, project_id: str, query: str) -> list[str]:
     settings = _settings(store)
-    with closing(_client(settings)) as client:
-        if not client.collection_exists(settings.qdrant_collection):
-            return []
-        vector = next(iter(_embedder(EMBEDDING_MODEL).query_embed(query))).tolist()
-        result = client.query_points(
-            collection_name=settings.qdrant_collection, query=vector, limit=CANDIDATES,
-            query_filter=models.Filter(must=[models.FieldCondition(
-                key="project_id", match=models.MatchValue(value=project_id))]),
-            with_payload=["chunk_id"])
+    client = _client(settings)
+    if not client.collection_exists(settings.qdrant_collection):
+        return []
+    vector = next(iter(_embedder(EMBEDDING_MODEL).query_embed(query))).tolist()
+    result = client.query_points(
+        collection_name=settings.qdrant_collection, query=vector, limit=CANDIDATES,
+        query_filter=models.Filter(must=[models.FieldCondition(
+            key="project_id", match=models.MatchValue(value=project_id))]),
+        with_payload=["chunk_id"])
     return [str(point.payload["chunk_id"]) for point in result.points
             if point.payload and "chunk_id" in point.payload]
 
@@ -360,13 +363,13 @@ def delete_vectors(settings: Settings, project_id: str, source: str | None = Non
     if source is not None:
         conditions += [
             models.FieldCondition(key="source", match=models.MatchValue(value=source))]
-    with closing(_client(settings)) as client:
-        if client.collection_exists(settings.qdrant_collection):
-            client.delete(
-                collection_name=settings.qdrant_collection,
-                points_selector=models.FilterSelector(filter=models.Filter(must=conditions)),
-                wait=True,
-            )
+    client = _client(settings)
+    if client.collection_exists(settings.qdrant_collection):
+        client.delete(
+            collection_name=settings.qdrant_collection,
+            points_selector=models.FilterSelector(filter=models.Filter(must=conditions)),
+            wait=True,
+        )
 
 
 def remove_source(store: Store, project_id: str, source: str) -> bool:
