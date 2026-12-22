@@ -76,6 +76,14 @@ Limits: at most 100 pages, 200 form tests and one hour for each run.
 
 A defect is repeated in a fresh browser before it is called verified. That second pass is recorded when the defect can be seen happening. `recordings.keep` moves the finished file into the table `recordings`, beside the run, and deletes it from the folder. `Finding.video_file` names it. The artifact route reads it from the database and answers range requests, so that a browser can jump inside the video. Deleting a run or a project deletes its videos, and the artifact limits count them. Defects such as a missing page title have no video.
 
+## Speed
+
+- The browser follows the requests of a page itself and goes on after 0.25 s of quiet. Long connections, such as event streams, do not hold it up.
+- Pointer pauses and frequent live pictures happen only while somebody watches the run.
+- `runs.report` holds everything about a run and is read only when it is needed. Lists read `runs.summary`, which follows the report.
+- On Windows the worker writes checkpoints in a thread (`checkpoints.py`). Playwright needs an event loop there that the asynchronous PostgreSQL driver does not support.
+- Settings use `127.0.0.1`. `localhost` is tried as IPv6 first on Windows, which cost about 2 s for each connection.
+
 The graph is `discover -> boundary -> select -> execute -> verify`, looping through `boundary` (where pause and cancel take effect) and ending in `audit`. A read-only run goes from `boundary` straight to `audit` and never calls a model.
 
 Discovery starts at the project URL and follows a bounded breadth-first set of same-origin links (`Budget.max_pages`, default 8). It skips external URLs, paths excluded by the run, downloads, common destructive/logout paths, and links with common authentication token query keys. Forms keep both a run-wide index and their page-local index so scenarios and generated regression source can reopen the correct page. The page itself never leaves the tested site, and every connection passes the proxy described in [SECURITY.md](../SECURITY.md).
