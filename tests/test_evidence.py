@@ -367,15 +367,18 @@ async def test_new_text_has_to_appear_after_the_action(bench, office, tmp_path):
     assert {key: rows[ids[key]].status for key in cases} == cases
     assert "before the last action" in rows[ids["1", "Email"]].detail["reason"]
 
-    # The exported file decides the same.
-    for key, status in cases.items():
-        file = tmp_path / "exported.py"
+    # The exported file decides the same. All at once, because the failing ones wait a long time.
+    async def exported(number, key):
+        file = tmp_path / f"exported_{number}.py"
         file.write_text(python_code("x", SPEC.validate_python(spec(*key)), office.url)
                         .replace("welcome  BACK", "welcome BACK") + "\n\ntest_saved_case()\n",
                         encoding="utf-8")
-        done = await asyncio.to_thread(subprocess.run, [sys.executable, str(file)],
-                                       capture_output=True, text=True, timeout=60)
-        assert (done.returncode == 0) == (status == "passed"), done.stderr
+        return await asyncio.to_thread(subprocess.run, [sys.executable, str(file)],
+                                       capture_output=True, text=True, timeout=90)
+
+    done = await asyncio.gather(*(exported(number, key) for number, key in enumerate(cases)))
+    for status, result in zip(cases.values(), done, strict=True):
+        assert (result.returncode == 0) == (status == "passed"), result.stderr
 
 
 async def test_fixtures_share_values_and_always_tidy_up(bench, office):
