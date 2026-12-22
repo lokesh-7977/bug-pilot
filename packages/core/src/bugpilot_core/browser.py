@@ -77,6 +77,7 @@ from bugpilot_core.page_scripts import (
     DISCOVER,
     FREE_FIELDS,
     HANDS,
+    IDLE,
     LINK_TO,
     LINKS,
     LOADING,
@@ -150,6 +151,9 @@ EMPTY_LIST = re.compile(
     r"^\W*(no |nothing|not found|loading|type to|start typing|\+|add new|create)", re.I)
 # How long a page may take to draw something after its document has loaded.
 CONTENT_SECONDS = 15.0
+# A page has settled when it asked for nothing for this long. Streams stay open and never end.
+QUIET_SECONDS = 0.25
+STREAMS = {"eventsource", "websocket", "ping", "media"}
 EMPTY_SECONDS = 3.0
 
 
@@ -206,6 +210,9 @@ class BrowserRuntime:
         # Answers to requests that save something, since the last time a form was sent.
         self.writes: list[dict] = []
         self.pending_writes: set[Request] = set()
+        # Every request that is under way, and when the last one began or ended.
+        self.open_requests: set[Request] = set()
+        self.last_traffic = 0.0
         # Breaks or delays requests on purpose. True when it dealt with the request.
         self.fault: Callable[[Route], Awaitable[bool]] | None = None
         # Why a field was left empty although it should have a value.
@@ -498,6 +505,7 @@ class BrowserRuntime:
         assert self.context
         previous = self.page if self.page and not self.page.is_closed() else None
         self._opening_page = True
+        self.open_requests = set()
         try:
             self.page = await self.context.new_page()
         finally:
@@ -575,6 +583,7 @@ class BrowserRuntime:
         page.on("requestfailed", self._on_request_failed)
         page.on("response", self._on_response)
         page.on("request", self._on_request)
+        page.on("requestfinished", self._on_request_end)
         page.on("dialog", lambda dialog: dialog.dismiss())
 
     def _on_tab(self, page: Page) -> None:
@@ -641,7 +650,12 @@ class BrowserRuntime:
         self._append_evidence(self.page_errors, str(error))
         self._append_evidence(self.console_errors, str(error))
 
+    def _on_request_end(self, request: Request) -> None:
+        self.open_requests.discard(request)
+        self.last_traffic = time.monotonic()
+
     def _on_request_failed(self, request) -> None:
+        self._on_request_end(request)
         self.pending_writes.discard(request)
         if request.url.startswith("http"):
             self._note("request", method=request.method, url=self._shown_url(request.url),
@@ -655,6 +669,9 @@ class BrowserRuntime:
             )
 
     def _on_request(self, request: Request) -> None:
+        if request.resource_type not in STREAMS:
+            self.open_requests.add(request)
+            self.last_traffic = time.monotonic()
         if (request.method not in {"GET", "HEAD", "OPTIONS"} and not self.block_writes
                 and request.resource_type in {"xhr", "fetch", "document"}
                 and not MEASURING.search(request.url)):
@@ -705,10 +722,23 @@ class BrowserRuntime:
                 await asyncio.sleep(min(2 ** attempt * 0.25, 2))
         return None
 
-    async def settle(self, timeout: int = 2500) -> None:
+    async def settle(self, timeout: int = 2500) -> bool:
+        """Wait until the page has loaded, asks for nothing more and has finished its own work, such
+        as making a page from the server usable. False when that takes too long."""
         assert self.page
+        deadline = time.monotonic() + timeout / 1000
         with suppress(PlaywrightError):
-            await self.page.wait_for_load_state("networkidle", timeout=timeout)
+            await self.page.wait_for_load_state("load", timeout=timeout)
+            while (now := time.monotonic()) < deadline:
+                quiet = now - self.last_traffic
+                if not self.open_requests and quiet >= QUIET_SECONDS:
+                    seen = self.last_traffic
+                    await self.page.evaluate(IDLE)
+                    if seen == self.last_traffic:
+                        return True
+                    continue
+                await asyncio.sleep(0.05 if self.open_requests else QUIET_SECONDS - quiet)
+        return False
 
     async def _wait_for_content(self) -> None:
         """Slow sites first show nothing, or only a loading sign. Testing that would say nothing."""
@@ -725,10 +755,7 @@ class BrowserRuntime:
                 content = "empty"  # It is moving on to another page.
             if content == "ready":
                 break
-            quiet = False
-            with suppress(PlaywrightError):
-                await self.page.wait_for_load_state("networkidle", timeout=250)
-                quiet = True
+            quiet = await self.settle(500)
             if quiet and (content == "thin" or passed >= EMPTY_SECONDS):
                 break
             waited = True

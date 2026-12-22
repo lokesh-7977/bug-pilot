@@ -495,6 +495,9 @@ CONTENT = r"""() => {""" + _HELPERS + r"""
  return text || Array.from(document.querySelectorAll('img,svg,canvas,video,iframe')).some(vis) ? 'thin' : 'empty';
 }"""
 
+# Answers as soon as the page has nothing left to work on, for example after it became usable.
+IDLE = """() => new Promise(done => requestIdleCallback(() => done(true), {timeout: 1000}))"""
+
 LOADING = r"""() => {""" + _HELPERS + r"""
  return Array.from(document.querySelectorAll('[aria-busy=true],[role=progressbar],[role=status],p,div,span'))
   .filter(vis).filter(el => el.getAttribute('aria-busy') === 'true'
@@ -559,7 +562,10 @@ DESCRIBE_ELEMENT = """(el) => {
 
 # What the browser measured while the page loaded. Other sites hide their sizes, so the amount of
 # data is a lower limit.
+# Pages also move, and draw their largest part, shortly after they have loaded.
 PERFORMANCE = r"""async () => {
+ const loaded = performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0;
+ await new Promise(done => setTimeout(done, Math.max(0, loaded + 1000 - performance.now())));
  const read = (type) => new Promise((done) => {
   const all = [];
   let observer;
