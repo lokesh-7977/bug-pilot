@@ -667,9 +667,10 @@ async def run_agent(
                         })
                         if len(observed_forms) >= 12:
                             break
+                    # About the form that is tested now. A question about everything finds nothing.
                     query = " ".join((
-                        request.objective, request.focus_behavior or "",
-                        *(field["label"] for form in state["forms"] for field in form["fields"]),
+                        request.objective, request.focus_behavior or "", current["name"],
+                        *(field["label"] for form in observed_forms for field in form["fields"]),
                     ))
                     try:
                         decision = await decide({
