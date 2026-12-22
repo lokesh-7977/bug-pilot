@@ -90,7 +90,8 @@ def records(store: Store, project_id: str) -> list[KnowledgeChunk]:
             controls = ", ".join(name for role, name in data["controls"] if name)
             put("screen", data["route"], "\n".join(part for part in (
                 f"Screen {data['route']}{f', with {opened} open' if opened else ''}",
-                f"Title: {data['title']}. Heading: {data['heading']}",
+                ". ".join(f"{what}: {data[what.lower()]}" for what in ("Title", "Heading")
+                          if data[what.lower()]),
                 f"Controls: {controls}" if controls else "",
                 f"Leads on with: {', '.join(ways.get((place.scope_key, place.key), [])[:20])}"
                 if (place.scope_key, place.key) in ways else "") if part),
