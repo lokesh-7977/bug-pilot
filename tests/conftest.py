@@ -5,10 +5,17 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from bugpilot_api import main
 from langgraph.checkpoint.postgres import PostgresSaver
 from sqlalchemy import create_engine, text
 
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(Path(".cache/browsers").resolve()))
+
+
+@pytest.fixture(autouse=True)
+def own_rate_limit(monkeypatch):
+    """The API counts requests for a minute. Tests that ran before must not use up the limit."""
+    monkeypatch.setattr(main, "limiter", main.RateLimiter())
 
 
 @pytest.fixture
