@@ -22,8 +22,8 @@ class AiSettings:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-    database_url: str = "postgresql+psycopg://bugpilot:bugpilot@localhost:5432/bugpilot"
-    redis_url: str = "redis://localhost:6379/0"
+    database_url: str = "postgresql+psycopg://bugpilot:bugpilot@127.0.0.1:5432/bugpilot"
+    redis_url: str = "redis://127.0.0.1:6379/0"
     api_token: str = ""
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     web_origin: str = "http://localhost:3000"
     github_token: str = ""
     github_repositories: str = ""
-    qdrant_url: str = "http://localhost:6333"
+    qdrant_url: str = "http://127.0.0.1:6333"
     qdrant_api_key: str = ""
     qdrant_collection: str = "bugpilot_knowledge"
     # Run each generated regression once to prove that it fails on the reproduced defect.
