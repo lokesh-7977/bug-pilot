@@ -3,7 +3,7 @@
 BugPilot tests web applications in a real browser and over their API, repeats every problem it finds, and turns confirmed problems into tests. **It runs locally in Docker for people who trust each other. It is not a production release.**
 
 - **Without AI:** scan a site from its address, save and run browser and API tests, compare API versions, run on a schedule and in CI.
-- **With an AI model (optional):** test forms, try user journeys and draft tests. No provider has been used successfully yet, so this part is **not verified live**.
+- **With an AI model (optional):** test forms, try user journeys and draft tests. Gemini was used successfully; the other providers are **not verified live**.
 
 | Read                                                                                     | For                                        |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------ |

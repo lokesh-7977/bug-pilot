@@ -2,7 +2,7 @@
 
 ## V3 changes
 
-Migrations 013–017 are applied locally. See LANGGRAPH_WORKFLOWS.md for execution and durability, RAG_ARCHITECTURE.md for search and EVAL_FRAMEWORK.md for component evaluation. The FastAPI evaluation endpoints authorize project access before using Redis. A Celery task receives only project and job IDs. It claims the queued state under a lock, runs the packaged checks, and commits results only if the job is still running. No evaluation job may select a customer URL.
+See LANGGRAPH_WORKFLOWS.md for execution and durability, RAG_ARCHITECTURE.md for search and EVAL_FRAMEWORK.md for component evaluation. The FastAPI evaluation endpoints authorize project access before using Redis. A Celery task receives only project and job IDs. It claims the queued state under a lock, runs the packaged checks, and commits results only if the job is still running. No evaluation job may select a customer URL.
 
 ```mermaid
 flowchart LR

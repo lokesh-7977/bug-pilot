@@ -43,6 +43,11 @@ CI runs the same on every push. It also fails when the generated API types are o
 | `test_browser_agent.py`                     | Scan and form testing in real Chromium against a faulty and a corrected site             |
 | `test_saved_tests.py`                       | Repeating failures, healing, API chains, pictures, parallel tests, budget, pause, export |
 | `test_evidence.py`                          | Video and logs, fixtures, logins, one-time codes, speed, skipped paths, journeys         |
+| `test_whole_site.py`, `test_workflows.py`   | Full website test, one flow at a time, stopping at a flow that cannot be finished        |
+| `test_recordings.py`                        | Videos of defects in the database, range requests, deletion, limits                      |
+| `test_fixing.py`                            | Prompts for findings and for failing tests                                               |
+| `test_accounts.py`                          | Email and password, links, tokens for tools, encrypted keys                              |
+| `test_retrieval.py`                         | Splitting, ranking, refusing, isolation of projects                                      |
 | `test_automation.py`                        | Quality gate, schedules, notifications, command line, GitHub comment, MCP                |
 | `test_understanding.py`                     | Documents, requirements, source code, map, AI providers, drafts                          |
 | `test_workspaces.py`                        | Permission of every changing route, roles, invitations, spending limits, isolation       |
@@ -56,11 +61,13 @@ Browser tests use real Chromium and small local sites. AI providers, GitHub, Sla
 
 ## Not covered by automated tests
 
-- The dashboard in a browser. It is checked with scripts during development, which are not part of the repository.
+- Most of the dashboard in a browser. `check_demo_dashboard.py` checks the main pages; the rest is looked at during development.
 - Load, long runs and many workers.
 - GitHub, Slack, Mailpit and AI providers other than Gemini. Gemini was checked by hand; see [EVALUATION.md](EVALUATION.md).
 - Browsers other than Chromium.
 
-Last full run, 2026-12-17: 122 Python tests passed on Linux with PostgreSQL and Redis, and 33 frontend tests passed.
+Last full run, 2026-12-22, on Linux with PostgreSQL and Redis: 223 of 224 Python tests passed. The other one imported a file in a way that only worked on Windows. It was corrected and passed when repeated, together with the tests of what changed afterwards. 45 frontend tests passed.
+
+The suite takes about 10 minutes in three parallel parts, and three times as long in one. Two tests need most of it: the Staff application with planted defects, and the one without. Give each its own part.
 
 The state of each feature is in [FEATURE_MATRIX.md](FEATURE_MATRIX.md).

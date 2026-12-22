@@ -1,5 +1,17 @@
 # Implementation plan
 
+## 22 December
+
+| Change                                                                                  | Where                                         |
+| --------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Sign-in with email and password. Tokens only for tools                                  | `accounts.py`, migration 018                  |
+| Keys entered in the dashboard, encrypted in the database, none in `.env`                | `connections.py`, migration 018               |
+| Search by words, names and meaning; refuses questions without an answer; own evaluation | `retrieval.py`, `evals/.../rag`               |
+| One flow at a time; the run stops at a flow that cannot be finished                     | `workflows.py`, `agent.py`                    |
+| Video of each visible defect, in the database                                           | `recordings.py`, migration 019                |
+| Prompts for failing tests                                                               | `test_prompt.py`                              |
+| Faster page waiting, run lists and Windows worker                                       | `browser.py`, migration 020, `checkpoints.py` |
+
 ## 17 December V3 ledger
 
 1. Local upgrade completed through 017. The Demo dashboard passed a real Chromium check covering search, Screens, evaluations, workflow rows and clipboard content.

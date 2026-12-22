@@ -1,5 +1,15 @@
 # Handoff: finish BugPilot Master Spec V3
 
+## State on 22 December 2026
+
+The local stack runs the current source, and the database is at migration 020. All 3 projects, 18 runs and 75 findings are still there. The backup from before is `.backup/before-deploy-2026-12-22.dump`.
+
+- People sign in with an email address and a password. The operator account does not exist yet: its owner creates it on `/setup`. Access tokens are only for tools.
+- `.env` holds no key of a service any more. The Gemini key was moved into the database, encrypted with `SESSION_STATE_ENCRYPTION_KEY`, and the free check with the provider passed.
+- See "22 December" in IMPLEMENTATION_PLAN.md for the other changes, and TESTING.md for the last full run.
+
+Open: a run of the new version on an application that BugPilot does not know, GitHub and Slack with real accounts, a paid run with the moved key, and the human calibration described below.
+
 ## P0 update at 21:07 IST on 17 December 2026
 
 The four high-priority workstreams are documented in BENCHMARK_RESULTS.md. Local API, browser worker, dispatcher and dedicated evaluator were rebuilt with no active runs. Holdout labels are mounted read-only only on the evaluator in the running stack. The original source copy for this phase is .backup/pre-p0.tgz.
@@ -140,7 +150,7 @@ When this was written, ruff, pyright, biome and tsc were clean and the 45 fronte
 | ---- | --- |
 | A new table goes into `deletion.py` | Otherwise deleting a project fails or leaves data |
 | A new API function that changes something goes into `access.NEEDS` | It decides which role may call it |
-| Next migration is 018. Compare the model with a migrated database | SQLite tests do not see a constraint that only exists in PostgreSQL. This hid a real defect once |
+| Next migration is 021. Compare the model with a migrated database | SQLite tests do not see a constraint that only exists in PostgreSQL. This hid a real defect once |
 | `knowledge_chunks` holds documents and derived records | Filter by `kind == "document"` for real documents |
 | Product facts from a model or a guess stay `inferred` | Only a person or an accepted requirement makes them `approved` |
 | A suspected defect is repeated before it is called verified | `classify_reproduction` in `findings.py` |
