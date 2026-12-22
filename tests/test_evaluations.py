@@ -2,9 +2,14 @@ import json
 
 import pytest
 from bugpilot_cli.main import affected
-from bugpilot_evals.runner import cases, evaluate, gate, observe, score
+from bugpilot_evals.runner import ROOT, cases, evaluate, gate, observe, score
+
+# Its questions are kept out of git, so a fresh copy of the repository does not have them.
+needs_holdout = pytest.mark.skipif(
+    not (ROOT / "datasets/holdout/v1.jsonl").exists(), reason="The holdout questions are not here")
 
 
+@needs_holdout
 def test_missing_evidence_and_bad_ranking_fail():
     assert score(0, 0)["rate"] is None
     assert gate({}) == "failed"
@@ -15,6 +20,7 @@ def test_missing_evidence_and_bad_ranking_fail():
         assert gate({**report["metrics"], task: score(0, 10)}) == "failed"
 
 
+@needs_holdout
 def test_case_isolation():
     items = cases("all")
     assert len(items) >= 100
