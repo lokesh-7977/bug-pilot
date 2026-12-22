@@ -899,7 +899,7 @@ def run_again(run_id: str, body: RunAgainInput, who: Auth):
     """Start a new run with the same settings. The old run and its results stay."""
     with api.store.session() as session:
         run = api.owned_run(session, who, run_id)
-        if run.status not in FINISHED:
+        if run.status in STREAMING:
             raise HTTPException(409, "This run has not ended yet")
         request = dict(run.request)
         failed = list(session.scalars(select(Execution.case_id).where(
