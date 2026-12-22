@@ -19,9 +19,10 @@ def test_auth_project_persistence_and_safe_cancellation(tmp_path, database_url, 
         Settings(
             trusted_local_mode=True,
             allowed_origins="http://localhost:3001",
-            gemini_api_key="test-placeholder",
+            ai_model="test-model",
+            ai_api_key="test-placeholder",
             allow_model_calls=True,
-            gemini_max_token_rate="3",
+            ai_max_token_rate="3",
         ),
     )
     queued = []

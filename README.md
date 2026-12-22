@@ -23,7 +23,7 @@ uv sync --all-packages
 uv run python infrastructure/scripts/configure_local.py   # creates .env only if it is missing
 ```
 
-An AI model is optional; the dashboard shows the settings under Integrations. Set `ALLOW_MODEL_CALLS=true` only when you accept its costs. The default is off. Never put the key in a frontend environment variable.
+No API key belongs in `.env`. Keys for an AI model, GitHub and Qdrant are entered in the dashboard under Integrations and stored encrypted in the database. An AI model is optional, and nothing is spent before you save a key and allow paid requests there.
 
 For the local services route:
 

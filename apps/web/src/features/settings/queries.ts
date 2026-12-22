@@ -17,6 +17,12 @@ export const toolTokensQuery = queryOptions({
   queryFn: () => unwrap(api.GET("/me/tokens")),
 });
 
+/** What is saved for AI, GitHub and Qdrant. It never contains a key. */
+export const connectionsQuery = queryOptions({
+  queryKey: ["connections"],
+  queryFn: () => unwrap(api.GET("/connections")),
+});
+
 /** Takes about two seconds, because the workers are asked. */
 export const systemStatusQuery = queryOptions({
   queryKey: ["system-status"],

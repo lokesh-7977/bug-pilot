@@ -402,10 +402,10 @@ def test_models_need_a_key_a_price_and_consent():
         return ai_settings("openai", "", **values).ai_blocked()
 
     assert reason() is None
-    assert "ALLOW_MODEL_CALLS" in reason(allow_model_calls=False)
-    assert "AI_API_KEY" in reason(ai_api_key="")
-    assert "AI_MAX_TOKEN_RATE" in reason(ai_max_token_rate=None)
-    assert "GEMINI_API_KEY" in Settings(_env_file=None, allow_model_calls=True).ai_blocked()
+    assert "paid requests" in reason(allow_model_calls=False)
+    assert "API key" in reason(ai_api_key="")
+    assert "price" in reason(ai_max_token_rate=None)
+    assert "model" in Settings(_env_file=None, allow_model_calls=True).ai_blocked()
 
 
 def draft(**values):

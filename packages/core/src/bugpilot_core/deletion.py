@@ -4,6 +4,7 @@ import shutil
 from langgraph.checkpoint.postgres import PostgresSaver
 from sqlalchemy import delete, select
 
+from bugpilot_core import connections
 from bugpilot_core.config import Settings
 from bugpilot_core.database import (
     ApiContract,
@@ -69,7 +70,7 @@ def delete_project(store: Store, settings: Settings, project_id: str) -> int:
         if session.scalar(select(KnowledgeChunk.id).where(
             KnowledgeChunk.project_id == project_id
         ).limit(1)):
-            delete_vectors(settings, project_id)
+            delete_vectors(connections.apply(store, settings), project_id)
         for run_id in run_ids:
             directory = settings.artifact_dir.resolve() / run_id
             if directory.is_dir():

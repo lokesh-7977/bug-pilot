@@ -19,6 +19,7 @@ from qdrant_client.http.exceptions import ApiException
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from bugpilot_core import connections
 from bugpilot_core.config import Settings
 from bugpilot_core.database import KnowledgeChunk, Store
 from bugpilot_core.reliability import digest
@@ -104,6 +105,11 @@ def chunk_markdown(source: str, content: str) -> list[str]:
 
 # Vectors
 
+def _settings(store: Store) -> Settings:
+    """With the key of the vector store that somebody saved in the dashboard."""
+    return connections.apply(store, Settings())
+
+
 def _client(settings: Settings) -> QdrantClient:
     return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None,
                         timeout=10)
@@ -176,7 +182,7 @@ def _replace(store: Store, project_id: str, mine: tuple, wanted: list[KnowledgeC
     """Make the stored records of one source equal to the wanted ones. Only what changed is embedded.
 
     Vectors are written first and removed last, so a failure never leaves a text without a vector."""
-    settings = Settings()
+    settings = _settings(store)
     with store.session.begin() as session:
         stored = list(session.scalars(select(KnowledgeChunk).where(
             KnowledgeChunk.project_id == project_id, *mine)))
@@ -241,7 +247,7 @@ def ingest(store: Store, project_id: str, source: str, content: str) -> list[dic
 
 def reindex_documents(store: Store, project_id: str) -> int:
     """Give vectors to parts that were stored by an older version or for another model."""
-    settings = Settings()
+    settings = _settings(store)
     with store.session.begin() as session:
         old = [row for row in session.scalars(select(KnowledgeChunk).where(
             KnowledgeChunk.project_id == project_id, KnowledgeChunk.kind == DOCUMENT))
@@ -294,8 +300,8 @@ def _word_index(session: Session, project_id: str) -> WordIndex:
     return index
 
 
-def _by_meaning(project_id: str, query: str) -> list[str]:
-    settings = Settings()
+def _by_meaning(store: Store, project_id: str, query: str) -> list[str]:
+    settings = _settings(store)
     with closing(_client(settings)) as client:
         if not client.collection_exists(settings.qdrant_collection):
             return []
@@ -328,7 +334,7 @@ def retrieve(store: Store, project_id: str, query: str, limit: int = 8, kinds: s
         return Retrieved([])
     reduced = ""
     try:
-        meaning = by_meaning(project_id, query)
+        meaning = by_meaning(store, project_id, query)
     except (ApiException, OSError, ValueError) as exc:
         meaning, reduced = [], type(exc).__name__
     # Only records that the database gave for this project. A vector alone proves nothing.
@@ -370,7 +376,7 @@ def remove_source(store: Store, project_id: str, source: str) -> bool:
     with store.session.begin() as session:
         if session.scalar(select(KnowledgeChunk.id).where(*owned).limit(1)) is None:
             return False
-        delete_vectors(Settings(), project_id, source)
+        delete_vectors(_settings(store), project_id, source)
         session.execute(delete(KnowledgeChunk).where(*owned))
     _forget(project_id)
     return True

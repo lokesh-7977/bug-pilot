@@ -3,56 +3,25 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { meQuery } from "~/features/auth/queries";
 import { projectsQuery } from "~/features/projects/queries";
-import { AiCheck } from "~/features/settings/ai-check";
-import { capabilitiesQuery } from "~/features/settings/queries";
+import {
+  capabilitiesQuery,
+  connectionsQuery,
+} from "~/features/settings/queries";
 import { formatUsd } from "~/shared/lib/format";
 import { buttonStyle } from "~/shared/ui/button";
 import { CopyButton } from "~/shared/ui/copy-button";
 import { Select } from "~/shared/ui/field";
-import { Code, Panel } from "~/shared/ui/layout";
+import { Code, Notice, Panel } from "~/shared/ui/layout";
 import { StatusIcon } from "~/shared/ui/status";
-
-const PROVIDERS = {
-  anthropic: {
-    name: "Anthropic",
-    lines: [
-      "AI_PROVIDER=anthropic",
-      "AI_MODEL=claude-opus-5-5",
-      "AI_API_KEY=your key",
-      "AI_MAX_TOKEN_RATE=20",
-    ],
-  },
-  gemini: {
-    name: "Gemini",
-    lines: [
-      "AI_PROVIDER=gemini",
-      "AI_MODEL=gemini-3.5-flash-lite",
-      "AI_API_KEY=your key",
-      "AI_MAX_TOKEN_RATE=price of 1 million output tokens in USD",
-    ],
-  },
-  openai: {
-    name: "OpenAI",
-    lines: [
-      "AI_PROVIDER=openai",
-      "AI_MODEL=name of the model",
-      "AI_API_KEY=your key",
-      "AI_MAX_TOKEN_RATE=price of 1 million output tokens in USD",
-    ],
-  },
-  ollama: {
-    name: "Ollama, on this computer",
-    lines: ["AI_PROVIDER=ollama", "AI_MODEL=name of the model"],
-  },
-} as const;
+import { AiForm, GitHubForm, QdrantForm } from "./connection-form";
 
 const CLI = "uvx --from ./apps/cli bugpilot";
 const MCP = `claude mcp add bugpilot \\
   --env BUGPILOT_URL=http://localhost:8000 \\
-  --env BUGPILOT_TOKEN=your-access-token \\
+  --env BUGPILOT_TOKEN=your-token \\
   -- ${CLI} mcp`;
 const GATE = `export BUGPILOT_URL=http://localhost:8000
-export BUGPILOT_TOKEN=your-access-token
+export BUGPILOT_TOKEN=your-token
 ${CLI} test "My project" --suite "Smoke test" --junit results.xml`;
 
 function Section({
@@ -87,6 +56,16 @@ function Section({
   );
 }
 
+const TokenLink = ({ children }: { children: ReactNode }) => (
+  <Link
+    to="/settings"
+    search={{ tab: "account" }}
+    className="underline underline-offset-4"
+  >
+    {children}
+  </Link>
+);
+
 function Snippet({ text, label }: { text: string; label: string }) {
   return (
     <div className="grid w-full gap-2">
@@ -100,92 +79,69 @@ function Snippet({ text, label }: { text: string; label: string }) {
   );
 }
 
-/** Keys stay in the server's .env file, so nothing on this page can read or leak them. */
+/** People who are not the operator see what is connected, but not the forms. */
 export function Integrations() {
   const { data: setup } = useSuspenseQuery(capabilitiesQuery);
-  const { data: me } = useQuery(meQuery);
+  const { data: me } = useSuspenseQuery(meQuery);
   const { data: projects = [] } = useQuery(projectsQuery);
-  const [provider, setProvider] = useState<keyof typeof PROVIDERS>(
-    setup.provider,
-  );
+  const connections = useQuery({
+    ...connectionsQuery,
+    enabled: me.operator,
+  });
   const [projectId, setProjectId] = useState("");
   const project = projectId || projects[0]?.id;
   const github = setup.github_repositories;
+  const saved = connections.data;
 
   return (
     <div className="grid max-w-4xl gap-4">
+      {connections.error && (
+        <Notice tone="error">{connections.error.message}</Notice>
+      )}
+      {saved && !saved.can_save && (
+        <Notice tone="warning">
+          Keys cannot be saved yet, because the server has no{" "}
+          <Code>SESSION_STATE_ENCRYPTION_KEY</Code> to encrypt them with.
+        </Notice>
+      )}
       <Section
         title="AI model"
-        status={setup.form_testing ? "Settings filled in" : "Not set up"}
+        status={setup.form_testing ? "Ready" : "Not ready"}
+        ok={setup.form_testing}
       >
         <p>
           {setup.form_testing
-            ? `Uses ${setup.model}, at most ${formatUsd(setup.max_run_cost_usd)} for each run. Check the connection once after every change.`
-            : `Form tests, user journeys and test drafts need one. Scans, saved tests and schedules do not. Missing: ${setup.form_testing_reason}.`}
+            ? `Uses ${setup.model}, at most ${formatUsd(setup.max_run_cost_usd)} for each run.`
+            : `User journeys and test drafts need one. Website tests, saved tests and schedules do not. ${setup.form_testing_reason?.replace("under Integrations", "below")}.`}
         </p>
-        {setup.form_testing && me?.operator && <AiCheck />}
-        <details className="w-full" open={!setup.form_testing}>
-          <summary className="cursor-pointer">
-            {setup.form_testing ? "Use another model" : "How to set it up"}
-          </summary>
-          <div className="mt-3 grid gap-3">
-            <p>
-              Put these lines in the server's <Code>.env</Code> file, then run{" "}
-              <Code>docker compose up -d</Code>. The rate keeps the spending
-              limit: use the higher of the input and output price.
-            </p>
-            <Select
-              aria-label="Provider"
-              className="max-w-64"
-              value={provider}
-              onChange={(event) =>
-                setProvider(event.target.value as typeof provider)
-              }
-            >
-              {Object.entries(PROVIDERS).map(([key, item]) => (
-                <option key={key} value={key}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-            <Snippet
-              label="Copy lines"
-              text={[
-                ...PROVIDERS[provider].lines,
-                "ALLOW_MODEL_CALLS=true",
-              ].join("\n")}
-            />
-          </div>
-        </details>
+        {saved && <AiForm saved={saved.ai} />}
       </Section>
 
       <Section
         title="GitHub"
-        status={github.length ? "Set up" : "Not set up"}
+        status={github.length ? "Ready" : "Not set up"}
         ok={github.length > 0}
       >
         <p>
           {github.length
             ? `Makes issues from findings in ${github.join(", ")}. A person approves each issue first.`
-            : "Make issues from findings, and read source code from a private repository."}
+            : "Makes issues from findings, and reads source code from a private repository."}
         </p>
-        {github.length ? (
+        {github.length > 0 && (
           <Link to="/approvals" className={buttonStyle({ size: "sm" })}>
             Open approvals
           </Link>
-        ) : (
-          <Snippet
-            label="Copy lines"
-            text={"GITHUB_TOKEN=your token\nGITHUB_REPOSITORIES=owner/name"}
-          />
         )}
+        {saved && <GitHubForm saved={saved.github} />}
       </Section>
 
       <Section title="Coding agents (MCP)">
         <p>
           Lets Claude Code, Cursor and other agents read findings, fix them and
-          check the fix. The agent can do what your access token allows, and no
-          more. Run this in the BugPilot folder:
+          check the fix. An agent cannot type a password, so{" "}
+          <TokenLink>make a token for it</TokenLink>. It can do what you can do
+          with projects, and cannot change accounts or keys. Run this in the
+          BugPilot folder:
         </p>
         <Snippet label="Copy command" text={MCP} />
       </Section>
@@ -194,6 +150,7 @@ export function Integrations() {
         <p>
           Ends with an error when tests fail, so it can stop a release. Ready
           files for GitHub Actions and GitLab are in <Code>docs/examples</Code>.
+          It needs <TokenLink>a token</TokenLink> too.
         </p>
         <Snippet label="Copy commands" text={GATE} />
       </Section>
@@ -230,6 +187,21 @@ export function Integrations() {
           <p>Add a project first.</p>
         )}
       </Section>
+
+      {saved && (
+        <Section title="Document search">
+          <p>
+            The Qdrant that comes with BugPilot needs no key. Enter one only
+            when you use Qdrant Cloud.
+          </p>
+          <details className="w-full" open={Boolean(saved.qdrant)}>
+            <summary className="cursor-pointer">Qdrant key</summary>
+            <div className="mt-3">
+              <QdrantForm saved={saved.qdrant} />
+            </div>
+          </details>
+        </Section>
+      )}
 
       <Section title="One-time codes">
         <p>

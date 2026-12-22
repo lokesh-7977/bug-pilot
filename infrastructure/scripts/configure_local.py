@@ -14,6 +14,6 @@ try:
                 f"SESSION_STATE_ENCRYPTION_KEY={session_key}\n", 1,
             )
         )
-    print("Created .env with generated local secrets; model calls remain disabled.")
+    print("Created .env. Make your account and enter keys in the dashboard.")
 except FileExistsError:
     print("Existing .env preserved.")

@@ -38,8 +38,8 @@ The Python image contains Chromium and the embedding model, so a run needs no do
 `.env.example` documents every setting. Compose overrides the addresses and paths that differ inside containers.
 
 - `SESSION_STATE_ENCRYPTION_KEY` is required before saving browser sessions. Back it up with the `sessions` volume.
-- AI needs `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, `AI_MAX_TOKEN_RATE` and `ALLOW_MODEL_CALLS=true`. The older `GEMINI_` settings still work. Ollama needs neither a key nor a rate. Without AI, scans, saved tests and schedules still work.
-- `GITHUB_TOKEN` and `GITHUB_REPOSITORIES` are needed for issues and private source code.
+- Keys are not in this file. The operator enters the provider, model, key and price of an AI model in the dashboard under Integrations. The database stores them encrypted with `SESSION_STATE_ENCRYPTION_KEY`, so keep a copy of that one. Ollama needs neither a key nor a rate. Without AI, scans, saved tests and schedules still work.
+- A GitHub token and the list of repositories are needed for issues and private source code. They are entered in the same place.
 - `ARTIFACT_QUOTA_MB` limits the space for pictures, videos and traces. The oldest runs lose their files first.
 - `ARTIFACT_RETENTION_DAYS` is `0` by default, which keeps artifacts. A positive value deletes the files of runs that ended longer ago; database reports are kept.
 

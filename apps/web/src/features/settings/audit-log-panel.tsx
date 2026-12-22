@@ -83,6 +83,8 @@ const ACTIONS: Record<string, string> = {
   "user.password_link": "Made a link to choose a password",
   "user.create_token": "Created a token for a tool",
   "user.delete_token": "Deleted a token for a tool",
+  "connection.save": "Saved a connection",
+  "connection.delete": "Removed a connection",
   "user.deactivate": "Turned off a person's access",
 };
 

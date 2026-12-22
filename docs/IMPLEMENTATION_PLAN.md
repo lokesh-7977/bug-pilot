@@ -31,11 +31,11 @@ The platform specification was built in slices. Each one ended with migrations, 
 
 ## Decisions
 
-| Decision                                          | Reason                                                                                                |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| AI keys stay in the server's `.env` file          | The dashboard can then neither show nor leak them. It checks the connection and names what is missing |
-| Scans and tests work without AI                   | A first result must not need a key or cost money                                                      |
-| Fixtures are saved tests, not code                | Custom code would need a sandbox that does not exist yet                                              |
-| A journey ends as a draft                         | A model must not approve its own work                                                                 |
-| Approvals appear in the menu only while one waits | Most installations do not use them                                                                    |
-| TanStack Start instead of Next.js                 | Chosen by the project owner on 2026-12-16                                                             |
+| Decision                                            | Reason                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Keys are entered in the dashboard, stored encrypted | Nobody has to edit a file on the server. No request returns a saved key, only its last characters |
+| Scans and tests work without AI                     | A first result must not need a key or cost money                                                  |
+| Fixtures are saved tests, not code                  | Custom code would need a sandbox that does not exist yet                                          |
+| A journey ends as a draft                           | A model must not approve its own work                                                             |
+| Approvals appear in the menu only while one waits   | Most installations do not use them                                                                |
+| TanStack Start instead of Next.js                   | Chosen by the project owner on 2026-12-16                                                         |

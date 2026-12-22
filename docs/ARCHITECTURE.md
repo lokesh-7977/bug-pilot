@@ -43,7 +43,7 @@ All of them share the queue, the browser runtime, the budget meter, the events a
 | Knowledge  | `requirements`, `source_code`, `openapi`, `app_map`, `plan` (drafts), `knowledge` (vectors)                                                          |
 | Findings   | `findings`, `finding_store` (one record across runs), `regression`, `quality` (gate)                                                                 |
 | Automation | `launch` (the only way to start a run), `schedules`, `notifications`, `lifecycle`                                                                    |
-| People     | `accounts` (passwords, tokens), `access` (roles and limits), `approvals`, `deletion`, `retention`                                                    |
+| People     | `accounts` (passwords, tokens), `connections` (encrypted keys), `access` (roles and limits), `approvals`, `deletion`, `retention`                    |
 | Safety     | `egress` (proxy), `security`, `budget`, `sessions`                                                                                                   |
 
 ## AI providers

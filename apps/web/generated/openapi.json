@@ -2739,6 +2739,207 @@
         }
       }
     },
+    "/connections": {
+      "get": {
+        "summary": "Saved Connections",
+        "operationId": "saved_connections_connections_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/connections/ai": {
+      "put": {
+        "summary": "Connect Ai",
+        "operationId": "connect_ai_connections_ai_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/connections/github": {
+      "put": {
+        "summary": "Connect Github",
+        "operationId": "connect_github_connections_github_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/connections/qdrant": {
+      "put": {
+        "summary": "Connect Qdrant",
+        "operationId": "connect_qdrant_connections_qdrant_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QdrantInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/connections/{name}": {
+      "delete": {
+        "summary": "Disconnect",
+        "operationId": "disconnect_connections__name__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "ai",
+                "github",
+                "qdrant"
+              ],
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connections"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/findings": {
       "get": {
         "summary": "Findings",
@@ -8003,6 +8204,73 @@
         ],
         "title": "AiCheck"
       },
+      "AiInput": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "ai_provider": {
+            "type": "string",
+            "enum": [
+              "gemini",
+              "openai",
+              "anthropic",
+              "ollama"
+            ],
+            "title": "Ai Provider"
+          },
+          "ai_model": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Ai Model"
+          },
+          "ai_max_token_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Max Token Rate"
+          },
+          "ai_base_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "title": "Ai Base Url",
+            "default": ""
+          },
+          "allow_model_calls": {
+            "type": "boolean",
+            "title": "Allow Model Calls",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ai_provider",
+          "ai_model"
+        ],
+        "title": "AiInput"
+      },
       "AnalysisView": {
         "properties": {
           "files": {
@@ -10065,6 +10333,86 @@
           "text"
         ],
         "title": "CommentInput"
+      },
+      "ConnectionView": {
+        "properties": {
+          "options": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Options"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint"
+          },
+          "unreadable": {
+            "type": "boolean",
+            "title": "Unreadable"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "options",
+          "hint",
+          "unreadable",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "ConnectionView"
+      },
+      "Connections": {
+        "properties": {
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "github": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qdrant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_save": {
+            "type": "boolean",
+            "title": "Can Save"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "can_save"
+        ],
+        "title": "Connections"
       },
       "ContractChange": {
         "properties": {
@@ -12298,6 +12646,35 @@
           "case_ids"
         ],
         "title": "GeneratedTests"
+      },
+      "GitHubInput": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "github_repositories": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Github Repositories"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "github_repositories"
+        ],
+        "title": "GitHubInput"
       },
       "HTTPValidationError": {
         "properties": {
@@ -14789,6 +15166,26 @@
           "case_ids"
         ],
         "title": "ProposedTests"
+      },
+      "QdrantInput": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "QdrantInput"
       },
       "RegressionStep": {
         "properties": {

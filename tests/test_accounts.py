@@ -1,13 +1,15 @@
-"""Signing in with email and password."""
+"""Signing in with email and password, and keys that only the database holds, encrypted."""
+import runpy
 from datetime import timedelta
 
 import pytest
 from bugpilot_api import main
-from bugpilot_core import accounts
+from bugpilot_core import accounts, connections
 from bugpilot_core.config import Settings
 from bugpilot_core.database import (
     AuditLog,
     Base,
+    Connection,
     Credential,
     Project,
     Store,
@@ -21,6 +23,7 @@ from sqlalchemy import select
 PASSWORD = "correct horse battery"
 REAL_MEMORY = accounts.MEMORY_KIB
 OWNER = {"name": "Olivia", "email": "Olivia@Example.com", "password": PASSWORD}
+AI = {"ai_provider": "openai", "ai_model": "m-1", "ai_max_token_rate": "2", "key": "sk-secret-0123456789"}
 
 
 @pytest.fixture
@@ -146,16 +149,16 @@ def test_a_new_password_ends_the_other_sign_ins(api, olivia):
     assert call(api, "PATCH", "/me", profile, olivia, 200)["email"] == "o@example.com"
 
 
-def test_tokens_of_tools_work_with_projects_but_not_with_accounts(api, olivia):
+def test_tokens_of_tools_work_with_projects_but_not_with_accounts_or_keys(api, olivia):
     made = call(api, "POST", "/me/tokens", {"name": "CI", "expires_in_days": 5}, olivia, 201)
     tool = made["token"]
     (listed,) = call(api, "GET", "/me/tokens", token=olivia)
     assert listed["name"] == "CI" and "token" not in listed
     call(api, "POST", "/projects", {"name": "Shop", "url": "http://localhost:1"}, tool, 201)
     for method, path, body in (
-        ("POST", "/me/tokens", {"name": "More"}),
+        ("POST", "/me/tokens", {"name": "More"}), ("PUT", "/connections/ai", AI),
         ("POST", "/users", {"name": "Eve", "email": "eve@example.com"}),
-        ("DELETE", f"/me/tokens/{made['id']}", None),
+        ("DELETE", "/connections/ai", None), ("DELETE", f"/me/tokens/{made['id']}", None),
         ("POST", "/me/password", {"current": PASSWORD, "password": "a different password"}),
     ):
         call(api, method, path, body, tool, 403)
@@ -164,3 +167,71 @@ def test_tokens_of_tools_work_with_projects_but_not_with_accounts(api, olivia):
     call(api, "GET", "/me", token=tool, expect=200)
     call(api, "DELETE", f"/me/tokens/{made['id']}", token=olivia, expect=200)
     call(api, "GET", "/me", token=tool, expect=401)
+
+
+def test_keys_are_encrypted_and_never_come_back(api, olivia):
+    assert call(api, "GET", "/capabilities", token=olivia)["form_testing"] is False
+    answer = call(api, "PUT", "/connections/ai", AI, olivia, 200)
+    assert AI["key"] not in str(answer) and answer["ai"]["hint"] == "6789"
+    with api.store.session() as session:
+        row = session.get(Connection, "ai")
+        assert AI["key"] not in f"{row.secret}{row.options}" and row.updated_by == "Olivia"
+    setup = call(api, "GET", "/capabilities", token=olivia)
+    assert setup["form_testing"] and (setup["provider"], setup["model"]) == ("openai", "m-1")
+    assert connections.apply(api.store, main.settings).ai.key == AI["key"]
+    # Another model keeps the key. Another server must not receive it.
+    change = {**AI, "ai_model": "m-2", "key": None}
+    call(api, "PUT", "/connections/ai", change, olivia, 200)
+    assert connections.apply(api.store, main.settings).ai.model == "m-2"
+    for wrong in ({"ai_provider": "gemini"}, {"ai_base_url": "https://elsewhere.example"},
+                  {"ai_max_token_rate": None}):
+        call(api, "PUT", "/connections/ai", {**change, **wrong}, olivia, 422)
+    call(api, "PUT", "/connections/github", {
+        "key": "ghp_0123456789", "github_repositories": "acme/shop, acme/shop"}, olivia, 200)
+    assert call(api, "GET", "/capabilities", token=olivia)["github_repositories"] == ["acme/shop"]
+    call(api, "PUT", "/connections/github", {"github_repositories": "no name"}, olivia, 422)
+    call(api, "DELETE", "/connections/ai", token=olivia, expect=200)
+    assert call(api, "GET", "/capabilities", token=olivia)["form_testing"] is False
+
+
+def test_a_key_opens_only_with_the_installation_key_and_in_its_own_place(api, olivia):
+    call(api, "PUT", "/connections/ai", AI, olivia, 200)
+    with api.store.session.begin() as session:
+        row = session.get(Connection, "ai")
+        session.add(Connection(name="github", options={"github_repositories": "a/b"}, secret=row.secret))
+    assert connections.apply(api.store, main.settings).github_token == ""
+    main.settings.session_state_encryption_key = Fernet.generate_key().decode()
+    assert call(api, "GET", "/connections", token=olivia)["ai"]["unreadable"] is True
+    assert "key" in call(api, "GET", "/capabilities", token=olivia)["form_testing_reason"]
+    main.settings.session_state_encryption_key = ""
+    assert call(api, "GET", "/connections", token=olivia)["can_save"] is False
+    call(api, "PUT", "/connections/ai", AI, olivia, 422)
+
+
+def test_the_environment_cannot_supply_a_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("AI_API_KEY", "from-the-environment")
+    monkeypatch.setenv("LOG_LEVEL", "DEBUG")
+    file = tmp_path / ".env"
+    file.write_text("GITHUB_TOKEN=from-the-file\nALLOW_MODEL_CALLS=true\nWEB_ORIGIN=http://a.example\n")
+    settings = Settings(_env_file=file)
+    assert (settings.ai_api_key, settings.github_token, settings.allow_model_calls) == ("", "", False)
+    assert (settings.log_level, settings.web_origin) == ("DEBUG", "http://a.example")
+
+
+def test_old_keys_move_from_the_file_into_the_database(api, tmp_path):
+    script = runpy.run_path("infrastructure/scripts/import_env_keys.py")
+    file = tmp_path / ".env"
+    old = ("# mine\r\nAPI_TOKEN=abc\r\nGEMINI_API_KEY=old-key-0123\r\nGEMINI_MODEL=gem\r\n"
+           "GEMINI_MAX_TOKEN_RATE=3\r\nALLOW_MODEL_CALLS=true\r\nLOG_LEVEL=INFO\r\n")
+    file.write_bytes((old + "GITHUB_TOKEN=ghp_alone\r\n").encode())
+    with pytest.raises(ValueError, match="GITHUB_TOKEN"):
+        script["move"](file, api.store, main.settings)
+    assert b"old-key-0123" in file.read_bytes()
+    with api.store.session() as session:
+        assert session.get(Connection, "ai") is None
+    file.write_bytes(old.encode())
+    assert script["move"](file, api.store, main.settings) == ["ai"]
+    assert file.read_bytes() == b"# mine\r\nLOG_LEVEL=INFO\r\n"
+    stored = connections.apply(api.store, main.settings)
+    assert (stored.ai.provider, stored.ai.model, stored.ai.key) == ("gemini", "gem", "old-key-0123")
+    assert stored.ai_blocked() is None

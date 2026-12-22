@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from bugpilot_core.budget import Meter
-from bugpilot_core.config import Settings
+from bugpilot_core.connections import saved_settings
 from bugpilot_core.contracts import Budget
 from bugpilot_core.model import ask, connect
 from bugpilot_core.security import hide_secrets, redact_text
@@ -40,7 +40,7 @@ async def judge(directory: Path, budget: float) -> dict:
             writer.writerow(["digest", "criterion", *evidence, "human_rating"])
             for key in CRITERIA:
                 writer.writerow([digest, key, *evidence.values(), ""])
-    settings = Settings()
+    settings = saved_settings()
     if settings.ai_blocked():
         raise ValueError("Provider unavailable")
     meter = Meter(Budget(max_cost_usd=budget, max_model_calls=6, max_tokens=24000))

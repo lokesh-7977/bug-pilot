@@ -8,6 +8,7 @@ from time import perf_counter
 from bugpilot_core.agent import run_agent
 from bugpilot_core.budget import Meter
 from bugpilot_core.config import Settings
+from bugpilot_core.connections import saved_settings
 from bugpilot_core.contracts import Budget, RunRequest, StrictModel
 from bugpilot_core.model import ask, connect
 
@@ -27,7 +28,7 @@ class Choice(StrictModel):
 async def live(items: list, limit: float) -> dict:
     if not 0 < limit <= 0.10:
         raise ValueError("An explicit budget up to 0.10 USD is required")
-    settings = Settings()
+    settings = saved_settings()
     if settings.ai_blocked():
         raise ValueError("Provider unavailable")
     meter = Meter(

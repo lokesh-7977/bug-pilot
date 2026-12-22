@@ -880,7 +880,7 @@ def start_journey(body: JourneyRequest, who: Auth):
         api.check_environment(session, who, project, body.environment_id)
         try:
             access.check_spending(session, project, cost)
-            run_id = launch.start_journey(session, api.settings, project, body).id
+            run_id = launch.start_journey(session, api.configured(), project, body).id
         except LookupError as exc:
             raise HTTPException(404, str(exc)) from exc
         except ValueError as exc:

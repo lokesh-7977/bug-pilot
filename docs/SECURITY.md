@@ -37,7 +37,7 @@ The API checks the role on every request. A changing endpoint without a listed p
 
 | Secret                                                 | Where                                                                              |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| AI keys, GitHub token, operator token                  | The server's `.env` file. Never sent to the dashboard                              |
+| AI keys, GitHub token, Qdrant key                      | Encrypted in the database. The dashboard shows only the last four characters       |
 | Environment secrets, saved sessions, webhook addresses | Encrypted with `SESSION_STATE_ENCRYPTION_KEY`. They can be replaced, not read back |
 | Tokens of people                                       | Only a SHA-256 hash                                                                |
 | Token of a signed-in person                            | Encrypted cookie that page code cannot read                                        |

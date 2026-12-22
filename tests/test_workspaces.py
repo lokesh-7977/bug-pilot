@@ -79,7 +79,8 @@ def test_every_changing_route_names_the_permission_it_needs():
         "update_member", "remove_member", "invite", "withdraw_invitation", "join", "sign_in",
         "decide_approval", "execute_approval", "reconcile_approval", "create_user",
         "renew_link", "deactivate_user", "set_up", "choose_password", "sign_out", "update_me",
-        "change_password", "create_tool_token", "delete_tool_token",
+        "change_password", "create_tool_token", "delete_tool_token", "connect_ai",
+        "connect_github", "connect_qdrant", "disconnect",
     }
     changing = {
         operation["operationId"] for methods in main.app.openapi()["paths"].values()

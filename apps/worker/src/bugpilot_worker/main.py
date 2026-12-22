@@ -5,7 +5,7 @@ from functools import cache
 from uuid import uuid4
 
 import structlog
-from bugpilot_core import navigation_store
+from bugpilot_core import connections, navigation_store
 from bugpilot_core.agent import run_agent
 from bugpilot_core.cases import SavedTestsRequest
 from bugpilot_core.config import Settings
@@ -27,9 +27,9 @@ from sqlalchemy import select
 
 from bugpilot_worker.checkpoints import ThreadedSaver
 
-settings = Settings()
-log = configure_logging("worker", settings.log_level)
-app = Celery("bugpilot", broker=settings.redis_url)
+environment = Settings()
+log = configure_logging("worker", environment.log_level)
+app = Celery("bugpilot", broker=environment.redis_url)
 app.conf.update(
     task_serializer="json",
     accept_content=["json"],
@@ -78,7 +78,7 @@ def browser_status(_state) -> dict:
 
 @app.task(name="bugpilot.execute")
 def execute(run_id: str, generation: int = 0):
-    store = Store(settings.database_url)
+    store = Store(environment.database_url)
     try:
         _execute(store, run_id, generation)
     finally:
@@ -108,6 +108,8 @@ def _execute(store: Store, run_id: str, generation: int) -> None:
                 Event.run_id == run_id, Event.kind == "write_intent"))
             resume_report = {**resume_report, "reserved": [p["execution"] for p in reserved]}
         created_at = run.created_at
+    # Read for each run, so that a key which was saved a moment ago is used.
+    settings = connections.apply(store, environment)
     structlog.contextvars.bind_contextvars(run_id=run_id, generation=generation)
     log.info(
         "run_started", resumed=resume_report is not None,

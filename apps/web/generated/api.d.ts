@@ -927,6 +927,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved Connections */
+        get: operations["saved_connections_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connect Ai */
+        put: operations["connect_ai_connections_ai_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connect Github */
+        put: operations["connect_github_connections_github_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/qdrant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Connect Qdrant */
+        put: operations["connect_qdrant_connections_qdrant_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect */
+        delete: operations["disconnect_connections__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/findings": {
         parameters: {
             query?: never;
@@ -2258,6 +2343,30 @@ export interface components {
             /** Models */
             models: string[];
         };
+        /** AiInput */
+        AiInput: {
+            /** Key */
+            key?: string | null;
+            /**
+             * Ai Provider
+             * @enum {string}
+             */
+            ai_provider: "gemini" | "openai" | "anthropic" | "ollama";
+            /** Ai Model */
+            ai_model: string;
+            /** Ai Max Token Rate */
+            ai_max_token_rate?: number | string | null;
+            /**
+             * Ai Base Url
+             * @default
+             */
+            ai_base_url: string;
+            /**
+             * Allow Model Calls
+             * @default true
+             */
+            allow_model_calls: boolean;
+        };
         /** AnalysisView */
         AnalysisView: {
             /** Files */
@@ -3010,6 +3119,32 @@ export interface components {
         CommentInput: {
             /** Text */
             text: string;
+        };
+        /** ConnectionView */
+        ConnectionView: {
+            /** Options */
+            options: {
+                [key: string]: unknown;
+            };
+            /** Hint */
+            hint: string;
+            /** Unreadable */
+            unreadable: boolean;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** Connections */
+        Connections: {
+            ai?: components["schemas"]["ConnectionView"] | null;
+            github?: components["schemas"]["ConnectionView"] | null;
+            qdrant?: components["schemas"]["ConnectionView"] | null;
+            /** Can Save */
+            can_save: boolean;
         };
         /** ContractChange */
         ContractChange: {
@@ -3960,6 +4095,13 @@ export interface components {
             need_approval: number;
             /** Case Ids */
             case_ids: string[];
+        };
+        /** GitHubInput */
+        GitHubInput: {
+            /** Key */
+            key?: string | null;
+            /** Github Repositories */
+            github_repositories: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4934,6 +5076,11 @@ export interface components {
             created: number;
             /** Case Ids */
             case_ids: string[];
+        };
+        /** QdrantInput */
+        QdrantInput: {
+            /** Key */
+            key?: string | null;
         };
         /**
          * RegressionStep
@@ -8038,6 +8185,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saved_connections_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+        };
+    };
+    connect_ai_connections_ai_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_github_connections_github_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GitHubInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_qdrant_connections_qdrant_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QdrantInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_connections__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: "ai" | "github" | "qdrant";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Connections"];
                 };
             };
             /** @description Validation Error */

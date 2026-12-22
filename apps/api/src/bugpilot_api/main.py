@@ -10,7 +10,7 @@ from decimal import Decimal
 from threading import Lock
 from typing import Annotated, Any, Literal, cast
 
-from bugpilot_core import access, accounts
+from bugpilot_core import access, accounts, connections
 from bugpilot_core.approvals import decide, proposal
 from bugpilot_core.config import Settings
 from bugpilot_core.contracts import (
@@ -307,7 +307,7 @@ def probe() -> dict[str, bool]:
     try:
         client = QdrantClient(
             url=settings.qdrant_url,
-            api_key=settings.qdrant_api_key or None,
+            api_key=configured().qdrant_api_key or None,
             timeout=2,
         )
         client.get_collections()
@@ -484,23 +484,29 @@ def retrieve_knowledge(project_id: str, q: str, who: Auth):
     return {"results": found.matches, "reduced": found.reduced}
 
 
+def configured() -> Settings:
+    """The settings with the keys that the operator saved in the dashboard."""
+    return connections.apply(store, settings)
+
+
 def form_testing_blocked() -> str | None:
-    return settings.ai_blocked()
+    return configured().ai_blocked()
 
 
 @app.get("/capabilities", response_model=Capabilities)
 def capabilities(_: Auth):
-    reason = form_testing_blocked()
+    current = configured()
+    reason = current.ai_blocked()
     return Capabilities(
         web_url=settings.web_origin,
-        form_testing=reason is None, form_testing_reason=reason, model=settings.ai.model,
-        provider=settings.ai.provider,
+        form_testing=reason is None, form_testing_reason=reason, model=current.ai.model,
+        provider=current.ai.provider,
         max_run_cost_usd=float(settings.max_authorized_run_cost_usd),
         allowed_origins=sorted(settings.origins),
         saved_sessions=bool(settings.session_state_encryption_key),
         github_repositories=sorted(
-            name for item in settings.github_repositories.split(",") if (name := item.strip())
-        ) if settings.github_token else [],
+            name for item in current.github_repositories.split(",") if (name := item.strip())
+        ) if current.github_token else [],
         artifact_retention_days=settings.artifact_retention_days,
         max_active_runs_per_user=settings.max_active_runs_per_user,
     )
@@ -869,7 +875,7 @@ def create_issue_proposal(run_id: str, finding_id: str, body: ProposalInput, who
     with store.session() as session:
         owned_run(session, who, run_id)
     try:
-        item = proposal(store, settings, run_id, finding_id, body.repository)
+        item = proposal(store, configured(), run_id, finding_id, body.repository)
     except KeyError as exc:
         raise HTTPException(404, "Run not found") from exc
     except ValueError as exc:
@@ -909,7 +915,7 @@ def decide_approval(approval_id: str, body: DecisionInput, who: Operator):
 async def execute_approval(approval_id: str, who: Operator):
     store.audit(who.actor, "approval.execute", approval_id)
     try:
-        return await execute_issue(store, settings, approval_id)
+        return await execute_issue(store, configured(), approval_id)
     except KeyError as exc:
         raise HTTPException(404, "Approval not found") from exc
     except ValueError as exc:
@@ -920,7 +926,7 @@ async def execute_approval(approval_id: str, who: Operator):
 async def reconcile_approval(approval_id: str, who: Operator):
     store.audit(who.actor, "approval.reconcile", approval_id)
     try:
-        return await execute_issue(store, settings, approval_id, reconcile=True)
+        return await execute_issue(store, configured(), approval_id, reconcile=True)
     except KeyError as exc:
         raise HTTPException(404, "Approval not found") from exc
     except ValueError as exc:
@@ -1020,6 +1026,7 @@ def metrics_summary(who: Auth):
 # Last, because these routes use the definitions above.
 from bugpilot_api.accounts import router as accounts_router  # noqa: E402
 from bugpilot_api.automation import router as automation_router  # noqa: E402
+from bugpilot_api.connection_routes import router as connections_router  # noqa: E402
 from bugpilot_api.fixing import router as fixing_router  # noqa: E402
 from bugpilot_api.navigation_routes import router as navigation_router  # noqa: E402
 from bugpilot_api.product_routes import router as product_router  # noqa: E402
@@ -1029,6 +1036,7 @@ from bugpilot_api.workflow_routes import router as workflow_router  # noqa: E402
 from bugpilot_api.workspaces import router as workspaces_router  # noqa: E402
 
 app.include_router(accounts_router)
+app.include_router(connections_router)
 app.include_router(testing_router)
 app.include_router(automation_router)
 app.include_router(understanding_router)

@@ -46,9 +46,10 @@ def test_real_queue_worker_checkpoints_and_sse(fixture_server, tmp_path, monkeyp
     settings = Settings(
         database_url=database_url,
         redis_url=redis_url,
-        gemini_api_key="test-fixture-only",
+        ai_model="test-model",
+        ai_api_key="test-fixture-only",
         allow_model_calls=True,
-        gemini_max_token_rate="3",
+        ai_max_token_rate="3",
         trusted_local_mode=True,
         allowed_origins=fixture_server,
         artifact_dir=tmp_path,
@@ -63,7 +64,7 @@ def test_real_queue_worker_checkpoints_and_sse(fixture_server, tmp_path, monkeyp
     async def fixture_agent(*args, **kwargs):
         return await run_agent(*args, **kwargs, planner=FixturePlanner())
 
-    monkeypatch.setattr(worker, "settings", settings)
+    monkeypatch.setattr(worker, "environment", settings)
     monkeypatch.setattr(worker, "run_agent", fixture_agent)
     monkeypatch.setattr(api, "settings", settings)
     monkeypatch.setattr(api, "store", store)

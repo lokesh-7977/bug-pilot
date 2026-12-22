@@ -301,10 +301,11 @@ def analyse_repository(project_id: str, body: RepositoryInput, who: Auth):
     """Analyse a GitHub repository. Private ones must be on the list of the operator."""
     with api.store.session() as session:
         api.owned_project(session, who, project_id)
-    listed = {item.strip().lower() for item in api.settings.github_repositories.split(",")}
+    settings = api.configured()
+    listed = {item.strip().lower() for item in settings.github_repositories.split(",")}
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "BugPilot"}
-    if api.settings.github_token and body.repository.lower() in listed:
-        headers["Authorization"] = f"Bearer {api.settings.github_token}"
+    if settings.github_token and body.repository.lower() in listed:
+        headers["Authorization"] = f"Bearer {settings.github_token}"
     archive = bytearray()
     try:
         # The redirect goes to another host of GitHub. httpx drops the token there.
@@ -314,7 +315,7 @@ def analyse_repository(project_id: str, body: RepositoryInput, who: Auth):
         ) as response:
             if response.status_code in {401, 403, 404}:
                 raise HTTPException(422, "GitHub does not show this repository or branch. A private "
-                                         "repository needs GITHUB_TOKEN and GITHUB_REPOSITORIES")
+                                         "repository has to be listed under Integrations")
             response.raise_for_status()
             for part in response.iter_bytes():
                 archive += part
@@ -413,7 +414,8 @@ def suggest_tests(project_id: str, body: SuggestInput, who: Auth):
     """Let the AI model draft tests for requirements. This costs money, up to the run limit."""
     from bugpilot_api.testing import check_room
 
-    if reason := api.settings.ai_blocked():
+    settings = api.configured()
+    if reason := settings.ai_blocked():
         raise HTTPException(503, f"AI is not set up. {reason}")
     with api.store.session.begin() as session:
         project = api.owned_project(session, who, project_id)
@@ -431,8 +433,8 @@ def suggest_tests(project_id: str, body: SuggestInput, who: Auth):
         check_room(session, project_id, plan.MAX_DRAFTS)
         try:
             access.check_spending(
-                session, project, float(api.settings.max_authorized_run_cost_usd))
-            result = asyncio.run(plan.suggest(session, api.settings, project, rows, who.name))
+                session, project, float(settings.max_authorized_run_cost_usd))
+            result = asyncio.run(plan.suggest(session, settings, project, rows, who.name))
         except ModelError as exc:
             raise HTTPException(502, f"The AI model gave no answer: {exc}") from exc
         except (ValueError, RuntimeError) as exc:
@@ -453,17 +455,18 @@ class AiCheck(StrictModel):
 @router.get("/ai/check", response_model=AiCheck)
 def check_ai(_: api.Operator):
     """Ask the provider which models the key may use. This costs nothing."""
-    if reason := api.settings.ai_blocked():
+    settings = api.configured()
+    if reason := settings.ai_blocked():
         return {"works": False, "message": reason, "models": []}
 
     async def names() -> list[str]:
-        provider = connect(api.settings)
+        provider = connect(settings)
         try:
             return await provider.models()
         finally:
             await provider.close()
 
-    model = api.settings.ai.model
+    model = settings.ai.model
     try:
         models = asyncio.run(names())
     except ModelError as exc:

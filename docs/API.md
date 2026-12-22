@@ -11,7 +11,7 @@ Import an array of CaseInput objects with bugpilot import-tests PROJECT FILE. Ea
 The API listens on `http://127.0.0.1:8000`. The dashboard, the command line and the MCP server all use it, and it alone decides who may do what.
 
 - **Interactive reference:** `http://127.0.0.1:8000/docs`. The same description is in `apps/web/generated/openapi.json`; refresh it with `pnpm contracts`.
-- **Sign in:** send `Authorization: Bearer <token>`. Make the token in the dashboard under Settings, Account. `/health`, `/ready`, `/setup`, `/sign-in`, `/password` and `/join` need none. A token cannot change accounts; a person has to sign in for that.
+- **Sign in:** send `Authorization: Bearer <token>`. Make the token in the dashboard under Settings, Account. `/health`, `/ready`, `/setup`, `/sign-in`, `/password` and `/join` need none. A token cannot change accounts or saved keys; a person has to sign in for that.
 - **Errors:** `{"detail": ...}` with 401 for a missing or wrong token, 403 for a role that may not do this, 404 for anything you cannot see, 409 for a conflict with the current state, 422 for wrong input, and 429 above the request limit.
 - **Long work:** starting a run answers with its id at once. Poll `GET /runs/{run_id}/summary`, or read `GET /runs/{run_id}/events` as server-sent events. `Last-Event-ID` continues after the last one received.
 
@@ -193,6 +193,16 @@ A notification is a JSON `POST`. When the channel has a secret, it is signed wit
 | DELETE | `/workspaces/{workspace_id}/invitations/{invitation_id}` | Withdraw invitation             |
 | POST   | `/join`                                                  | Join                            |
 | GET    | `/audit-log`                                             | Audit log                       |
+
+### Keys
+
+| Method | Path                  | Purpose                      |
+| ------ | --------------------- | ---------------------------- |
+| GET    | `/connections`        | Saved keys, without the keys |
+| PUT    | `/connections/ai`     | Save the AI model and key    |
+| PUT    | `/connections/github` | Save the GitHub token        |
+| PUT    | `/connections/qdrant` | Save the Qdrant key          |
+| DELETE | `/connections/{name}` | Delete a saved key           |
 
 ### System
 
