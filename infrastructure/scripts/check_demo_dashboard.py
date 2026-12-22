@@ -29,6 +29,8 @@ def check():
         project = demo["id"]
         findings = api.get("/findings", params={"project_id": project}).raise_for_status().json()
         finding = findings[0]
+        recorded = next((f for f in findings if api.get(f"/findings/{f['id']}").raise_for_status()
+                         .json()["data"].get("video_file")), None)
         jobs = api.get(f"/projects/{project}/v1/evaluations").raise_for_status().json()
         latest = next((job["report"] for job in jobs if job["report"]), None)
         case_id = latest["cases"][0]["id"] if latest else None
@@ -98,6 +100,14 @@ def check():
         copied = page.evaluate("navigator.clipboard.readText()")
         assert copied.replace("\r\n", "\n") == prompt.input_value() != ""
         print("Clipboard matches prompt", flush=True)
+        stage = "video"
+        if recorded:
+            page.goto(f"{WEB}/findings/{recorded['id']}")
+            page.wait_for_function("document.querySelector('video')?.readyState >= 1")
+            assert page.evaluate("document.querySelector('video').videoWidth") > 0
+            print("Video of a defect plays", flush=True)
+        else:
+            print("No finding of Demo has a video yet. Run a test of the whole website first")
         browser.close()
 
 

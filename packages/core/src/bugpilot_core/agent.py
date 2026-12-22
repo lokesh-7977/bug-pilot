@@ -983,13 +983,15 @@ async def run_agent(
                             suffix = "-verification" + (f"-{number + 1}" if number else "")
                             replay = await browser.execute(
                                 dataset, request.authorize_synthetic_submissions,
-                                dataset.id + suffix, trace=request.capture_trace,
+                                dataset.id + suffix, trace=request.capture_trace, record=True,
                             )
                             attempts += 1
                             for item, finding in pairs:
                                 finding.evidence.append(replay)
                                 finding.trace_file = browser.last_trace or finding.trace_file
-                                reproductions[item.id] += item.reproduced(replay)
+                                if item.reproduced(replay):
+                                    reproductions[item.id] += 1
+                                    finding.video_file = f"{dataset.id}{suffix}.webm"
                     except BudgetExceeded as exc:
                         stop = str(exc)
                     except Exception as exc:
@@ -1165,6 +1167,10 @@ async def run_agent(
             status, error = "failed", f"The last report could not be stored: {type(exc).__name__}"
     if isinstance(provider, ModelPlanner):
         await provider.close()
+    for finding in state["findings"]:
+        # A recording that failed or became too large is not promised.
+        if finding.get("video_file") and not (directory / finding["video_file"]).is_file():
+            finding["video_file"] = None
     report = {
         **{key: value for key, value in state.items() if key not in {"looking", "step"}
            or status == "paused"},

@@ -3,10 +3,11 @@ import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
+from bugpilot_core import recordings
 from bugpilot_core.config import Settings
-from bugpilot_core.database import Event, Run, Store
+from bugpilot_core.database import Event, Recording, Run, Store
 from bugpilot_core.lifecycle import STREAMING
 
 
@@ -15,7 +16,7 @@ def size(directory: Path) -> int:
 
 
 def purge_artifacts(store: Store, settings: Settings, now: datetime | None = None) -> list[str]:
-    """Return purged run IDs. Database reports stay; only files are removed."""
+    """Return purged run IDs. Reports stay. Files and recordings are removed."""
     days, quota = settings.artifact_retention_days, settings.artifact_quota_mb * 1_000_000
     root = settings.artifact_dir.resolve()
     if not (days or quota) or not root.is_dir():
@@ -33,7 +34,8 @@ def purge_artifacts(store: Store, settings: Settings, now: datetime | None = Non
         oldest = list(session.scalars(finished.order_by(ended))) if quota else []
     too_many: list[str] = []
     if quota:
-        sizes = {run_id: size(root / run_id) for run_id in present}
+        recorded = recordings.sizes(store)
+        sizes = {run_id: size(root / run_id) + recorded.get(run_id, 0) for run_id in present}
         used = sum(sizes.values()) - sum(sizes[run_id] for run_id in expired)
         for run_id in oldest:
             if used <= quota:
@@ -43,6 +45,8 @@ def purge_artifacts(store: Store, settings: Settings, now: datetime | None = Non
                 used -= sizes[run_id]
     for run_id in [*expired, *too_many]:
         shutil.rmtree(root / run_id)
+        with store.session.begin() as session:
+            session.execute(delete(Recording).where(Recording.run_id == run_id))
         store.event(run_id, "artifacts_expired", {
             "retention_days": days, "reason": "space" if run_id in too_many else "age",
         })

@@ -113,6 +113,10 @@ async def test_every_page_field_and_form_is_used(shop, tmp_path):
                      "Using a control causes an error: the button Totals"}
     # The empty name was accepted, although the field is required.
     assert any(item["category"] != "inputs" for item in report["findings"])
+    # Everything that was seen twice was recorded the second time.
+    for item in report["findings"]:
+        if item["status"] == "verified":
+            assert (tmp_path / "whole" / item["video_file"]).stat().st_size > 1000, item["title"]
     assert [body["number"] for kind, body in events if kind == "page_opened"] == list(
         range(1, len(paths) + 1))
     # Like a person: a form is filled in when its page is open, before the next page. All fields

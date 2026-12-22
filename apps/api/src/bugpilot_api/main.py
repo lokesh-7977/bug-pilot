@@ -10,7 +10,7 @@ from decimal import Decimal
 from threading import Lock
 from typing import Annotated, Any, Literal, cast
 
-from bugpilot_core import access, accounts, connections
+from bugpilot_core import access, accounts, connections, recordings
 from bugpilot_core.approvals import decide, proposal
 from bugpilot_core.config import Settings
 from bugpilot_core.contracts import (
@@ -1007,16 +1007,36 @@ def report(run_id: str, who: Auth):
 
 
 @app.get("/runs/{run_id}/artifacts/{name}")
-def artifact(run_id: str, name: str, who: Auth):
+def artifact(run_id: str, name: str, who: Auth, request: Request):
     load_run(who, run_id)
     root = settings.artifact_dir.resolve()
     directory = (root / run_id).resolve()
     path = (directory / name).resolve()
     if not directory.is_relative_to(root) or path.parent != directory:
         raise HTTPException(404)
+    if path.suffix == ".webm" and not path.is_file():
+        return recording(run_id, name, request.headers.get("range"))
     if path.suffix not in {".png", ".py", ".zip", ".webm", ".json"} or not path.is_file():
         raise HTTPException(404)
     return FileResponse(path, filename=name, headers={"X-Content-Type-Options": "nosniff"})
+
+
+def recording(run_id: str, name: str, asked: str | None) -> Response:
+    """From the database, where recordings are when their run has ended."""
+    size = recordings.size_of(store, run_id, name)
+    if not size:
+        raise HTTPException(404)
+    headers = {"Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600",
+               "X-Content-Type-Options": "nosniff"}
+    try:
+        part = recordings.asked_part(asked, size)
+    except ValueError:
+        return Response(status_code=416, headers={"Content-Range": f"bytes */{size}"})
+    first, last = part or (0, size - 1)
+    if part:
+        headers["Content-Range"] = f"bytes {first}-{last}/{size}"
+    return Response(recordings.read(store, run_id, name, first, last - first + 1),
+                    status_code=206 if part else 200, media_type=recordings.KIND, headers=headers)
 
 
 @app.get("/metrics/summary", response_model=MetricsSummary)

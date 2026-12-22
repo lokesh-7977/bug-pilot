@@ -27,6 +27,7 @@ from bugpilot_core.database import (
     NavPlace,
     ProductFact,
     Project,
+    Recording,
     Requirement,
     Run,
     RunInput,
@@ -99,7 +100,7 @@ def delete_project(store: Store, settings: Settings, project_id: str) -> int:
         for table in (Schedule, Channel, Case, FindingRecord, Suite, Environment, ApiContract,
                       Requirement, SourceSnapshot, NavMove, NavPlace, ProductFact):
             session.execute(delete(table).where(table.project_id == project_id))
-        for table in (WorkflowCase, WorkflowRecord, Approval, Dispatch, Event, RunInput):
+        for table in (WorkflowCase, WorkflowRecord, Approval, Dispatch, Event, RunInput, Recording):
             session.execute(delete(table).where(table.run_id.in_(run_ids)))
         session.execute(delete(Run).where(Run.project_id == project_id))
         session.execute(delete(KnowledgeChunk).where(KnowledgeChunk.project_id == project_id))

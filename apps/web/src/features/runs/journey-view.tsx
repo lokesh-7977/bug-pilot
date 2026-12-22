@@ -174,7 +174,7 @@ export function JourneyView({ run }: { run: RunSummary }) {
                     runId={run.id}
                     name={journey.video}
                     video={video}
-                    jumps={false}
+                    note="Recording of the browser."
                   />
                 )}
                 {journey.screenshot && (

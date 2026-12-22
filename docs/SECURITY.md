@@ -46,7 +46,7 @@ The API checks the role on every request. A changing endpoint without a listed p
 - Login headers are sent only to the tested site. Redirects to other sites do not receive them.
 - What a person types while signing in before a run is encrypted until the browser has it, then deleted. BugPilot does not ask for a sign-in when the site's certificate is wrong in any way other than its date.
 - People who may view a run can also see its live browser, including what it shows while somebody signs in. Password fields show dots.
-- Recordings can show what is on the page. Videos and traces are off by default for scans, and password fields are masked in pictures. Other text on a page is not recognised as secret.
+- Recordings can show what is on the page. Scans record only the repetition of a defect, and keep that video in the database. Traces are off by default, and password fields are masked in pictures. Other text on a page is not recognised as secret.
 
 ## AI
 

@@ -5,7 +5,7 @@ from functools import cache
 from uuid import uuid4
 
 import structlog
-from bugpilot_core import connections, navigation_store
+from bugpilot_core import connections, navigation_store, recordings
 from bugpilot_core.agent import run_agent
 from bugpilot_core.cases import SavedTestsRequest
 from bugpilot_core.config import Settings
@@ -24,6 +24,7 @@ from celery import Celery
 from celery.signals import worker_ready
 from celery.worker.control import inspect_command
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from bugpilot_worker.checkpoints import ThreadedSaver
 
@@ -223,6 +224,11 @@ def _execute(store: Store, run_id: str, generation: int) -> None:
     # The value tables have a table of their own. A paused run needs them to go on.
     if report["status"] != "paused":
         report.pop("cases", None)
+    try:
+        recordings.keep(store, run_id, settings.artifact_dir / run_id)
+    except (OSError, SQLAlchemyError) as exc:
+        # The files stay, and they are shown from there.
+        log.warning("recordings_not_stored", error=type(exc).__name__)
     stored = finish(store, run_id, owner, report)
     if stored and report["status"] != "paused":
         forget(store, settings, run_id, project.id)

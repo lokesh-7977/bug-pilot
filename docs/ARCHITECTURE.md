@@ -41,7 +41,7 @@ All of them share the queue, the browser runtime, the budget meter, the events a
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tests      | `cases` (types and risk), `saved_tests` (running, repeating, healing), `assertions`, `exports`, `environments`, `inbox` (one-time codes), `fixtures` |
 | Knowledge  | `requirements`, `source_code`, `openapi`, `app_map`, `plan` (drafts), `knowledge` (documents and search), `retrieval` (ranking)                      |
-| Findings   | `findings`, `finding_store` (one record across runs), `regression`, `quality` (gate)                                                                 |
+| Findings   | `findings`, `finding_store` (one record across runs), `recordings` (videos), `regression`, `quality` (gate)                                          |
 | Automation | `launch` (the only way to start a run), `schedules`, `notifications`, `lifecycle`                                                                    |
 | People     | `accounts` (passwords, tokens), `connections` (encrypted keys), `access` (roles and limits), `approvals`, `deletion`, `retention`                    |
 | Safety     | `egress` (proxy), `security`, `budget`, `sessions`                                                                                                   |
@@ -71,6 +71,10 @@ A run with `whole_site` (the full website test) covers a site in a fixed order a
 - **Shares of the budget.** Looking around may use 40 %, the first tests of forms 25 %, and no new form test starts after 65 %, so that the page checks are done as well.
 
 Limits: at most 100 pages, 200 form tests and one hour for each run.
+
+## Video of a defect
+
+A defect is repeated in a fresh browser before it is called verified. That second pass is recorded when the defect can be seen happening. `recordings.keep` moves the finished file into the table `recordings`, beside the run, and deletes it from the folder. `Finding.video_file` names it. The artifact route reads it from the database and answers range requests, so that a browser can jump inside the video. Deleting a run or a project deletes its videos, and the artifact limits count them. Defects such as a missing page title have no video.
 
 The graph is `discover -> boundary -> select -> execute -> verify`, looping through `boundary` (where pause and cancel take effect) and ending in `audit`. A read-only run goes from `boundary` straight to `audit` and never calls a model.
 

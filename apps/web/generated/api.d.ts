@@ -5320,6 +5320,8 @@ export interface components {
             } | null;
             /** Trace File */
             trace_file?: string | null;
+            /** Video File */
+            video_file?: string | null;
             review: components["schemas"]["FindingReviewRecord"] | null;
         };
         /** RoleInput */

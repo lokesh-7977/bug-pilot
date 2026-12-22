@@ -256,6 +256,8 @@ class Finding(StrictModel):
     # A complete saved test for this defect, when it needs other steps than a form.
     regression_spec: dict | None = None
     trace_file: str | None = None
+    # The recording of a repeat check that showed the defect again.
+    video_file: str | None = None
 
 
 class FindingReview(StrictModel):

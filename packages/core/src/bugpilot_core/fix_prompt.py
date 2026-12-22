@@ -229,6 +229,7 @@ def _finding(
                 if attempts else "not repeated yet",
                 f"Run: {data.get('run_id') or record.last_run_id}",
                 *(f"Screenshot: {name}" for name in dict.fromkeys(shots)),
+                *([f"Video: {data['video_file']}"] if data.get("video_file") else []),
                 *([f"Trace: {data['trace_file']}"] if data.get("trace_file") else [])])),
             _section("Confirmed facts", _bullets(_observed(record)) or
                      "none beyond the behavior described above"),

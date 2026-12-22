@@ -117,9 +117,9 @@ class SearchTests:
             self.requests.append(request)
             self.waiting.add(request)
 
-    async def open(self) -> None:
+    async def open(self, record: str | None = None) -> None:
         browser = self.browser
-        await browser.reset(self.page_url)
+        await browser.reset(self.page_url, keep=record)
         browser.block_writes = True
         assert browser.page
         page = browser.page
@@ -551,15 +551,18 @@ class SearchTests:
         if seen.status != "failed":
             return seen, None, shot
         attempts = reproduced = 0
+        video: str | None = None
         evidence: list[Outcome | AuditObservation] = [self._observation(check, seen, shot)]
         page_url = self.browser.safe_url(self.page_url) or self.browser.url
         for attempt in range(self.browser.meter.budget.max_verification_attempts):
-            again, picture = await self._once(check, f"{name}-verification-{attempt + 1}")
+            replay = f"{name}-verification-{attempt + 1}"
+            again, picture = await self._once(check, replay, record=f"{replay}.webm")
             if again.status in {"inconclusive", "blocked"}:
                 continue
             attempts += 1
             if again.status == "failed" and again.title == seen.title:
                 reproduced += 1
+                video = f"{replay}.webm"
                 evidence.append(self._observation(check, again, picture))
         status, confidence, kind = classify_reproduction(attempts, reproduced, seen.grounded)
         spec = self._spec(check)
@@ -576,13 +579,13 @@ class SearchTests:
                 f"Compare: {check.expected}"],
             verification={"attempts": attempts, "reproduced": bool(reproduced),
                           "reproductions": reproduced, "classification": kind},
-            evidence=evidence, regression_spec=spec,
+            evidence=evidence, regression_spec=spec, video_file=video,
             regression_status="generated" if spec else "not_generated")
         return seen, finding, shot
 
-    async def _once(self, check: Check, name: str) -> tuple[Seen, str]:
+    async def _once(self, check: Check, name: str, record: str | None = None) -> tuple[Seen, str]:
         try:
-            await self.open()
+            await self.open(record)
             seen = await check.run()
         except (ScenarioBlocked, StaleFormError) as exc:
             return Seen("blocked", str(exc)), ""

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Download, ExternalLink, Sparkles } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { approvalsQuery } from "~/features/approvals/queries";
 import { splitEvidence } from "~/features/runs/model";
 import {
@@ -13,6 +13,7 @@ import {
 } from "~/features/runs/queries";
 import { OutcomeMessages, Shot, ValueList } from "~/features/runs/test-detail";
 import { capabilitiesQuery } from "~/features/settings/queries";
+import { Recording } from "~/features/tests/evidence";
 import { api, unwrap } from "~/shared/api/client";
 import { humanize, pagePath, plural } from "~/shared/lib/format";
 import { Button, buttonStyle } from "~/shared/ui/button";
@@ -110,6 +111,7 @@ export function FindingFacts({
   form?: FormInfo;
 }) {
   const { outcomes, observations } = splitEvidence(finding);
+  const video = useRef<HTMLVideoElement>(null);
   const shots = [
     ...new Set([
       ...finding.evidence.flatMap((item) => item.screenshot || []),
@@ -162,6 +164,17 @@ export function FindingFacts({
         </Section>
       )}
 
+      {finding.video_file && (
+        <Section title="Watch it happen">
+          <Recording
+            runId={runId}
+            name={finding.video_file}
+            video={video}
+            note="Recorded while BugPilot repeated the steps in a clean browser."
+          />
+        </Section>
+      )}
+
       {finding.dataset && (
         <Section title="Values used">
           <ValueList dataset={finding.dataset} form={form} />
@@ -194,7 +207,9 @@ export function FindingFacts({
         <p className="text-sm text-ink-3">Rule used: {finding.source}</p>
       </Section>
 
-      {(finding.regression_file || finding.trace_file) && (
+      {(finding.regression_file ||
+        finding.trace_file ||
+        finding.video_file) && (
         <Section title="Files">
           <div className="flex flex-wrap gap-2">
             {finding.regression_file && (
@@ -205,6 +220,16 @@ export function FindingFacts({
               >
                 <Download aria-hidden />
                 Regression test
+              </a>
+            )}
+            {finding.video_file && (
+              <a
+                href={artifactUrl(runId, finding.video_file)}
+                download
+                className={buttonStyle()}
+              >
+                <Download aria-hidden />
+                Video
               </a>
             )}
             {finding.trace_file && (

@@ -57,6 +57,8 @@ AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 AXE_SEVERITY: dict[str, Severity] = {
     "critical": "high", "serious": "medium", "moderate": "low", "minor": "informational",
 }
+# Defects that a person can see happen. The others are measured, so a recording would show nothing.
+VISIBLE: set[AuditCheck] = {"runtime", "links", "controls", "responsive", "inputs"}
 MAX_LINKS = 25
 MAX_CONTROLS = 5
 # Responses that describe access or method policy rather than a broken link.
@@ -161,6 +163,8 @@ class Auditor:
         self.axe_version: str | None = None
         # Speed of each page, also when nothing is wrong with it.
         self.speed: dict[str, dict] = {}
+        # Recordings of repeat checks that showed the defect again.
+        self.videos: dict[str, str] = {}
 
     def beside(self, browser: BrowserRuntime) -> "Auditor":
         """Another browser that works on the same audit."""
@@ -180,11 +184,11 @@ class Auditor:
         )
 
     async def observe(
-        self, url: str, viewport: str, checks: set[AuditCheck], name: str,
+        self, url: str, viewport: str, checks: set[AuditCheck], name: str, record: str | None = None,
     ) -> list[AuditObservation]:
         """Measure one page at one viewport in a fresh isolated context."""
         browser = self.browser
-        await browser.reset(url, viewport=VIEWPORTS[viewport])
+        await browser.reset(url, viewport=VIEWPORTS[viewport], keep=record)
         status = browser.last_status
         await browser.settle()
         assert browser.page
@@ -556,7 +560,8 @@ class Auditor:
             status, reason = "partial", "Candidate finding limit reached"
         attempts, reproduced, evidence, verify_error = await self._verify(kept, origins)
         findings = [
-            self._finding(key, items, attempts[key], reproduced[key], evidence[key])
+            self._finding(key, items, attempts[key], reproduced[key], evidence[key]).model_copy(
+                update={"video_file": self.videos.get(key)})
             for key, items in kept.items()
         ]
         for finding in findings:
@@ -597,10 +602,12 @@ class Auditor:
                     if self.cancelled():
                         return attempts, reproduced, evidence, "Audit cancelled"
                     checks = cast(set[AuditCheck], {groups[key][0].check for key in keys})
+                    name = f"audit-verification-{attempt}-{number}"
+                    # Recording takes time of its own, which would count as slowness of the page.
+                    video = (f"{name}.webm" if checks & VISIBLE and "performance" not in checks
+                             else None)
                     try:
-                        replay = await self.observe(
-                            url, viewport, checks, f"audit-verification-{attempt}-{number}",
-                        )
+                        replay = await self.observe(url, viewport, checks, name, record=video)
                     except (PlaywrightError, PolicyError):
                         continue
                     seen = {observation_key(item): item for item in replay}
@@ -609,6 +616,8 @@ class Auditor:
                         if key in seen:
                             reproduced[key] += 1
                             evidence[key].append(seen[key])
+                            if video and groups[key][0].check in VISIBLE:
+                                self.videos[key] = video
         except BudgetExceeded as exc:
             return attempts, reproduced, evidence, str(exc)
         return attempts, reproduced, evidence, None

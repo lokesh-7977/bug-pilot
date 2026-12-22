@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -182,6 +183,21 @@ class Event(Base):
     )
     # Set where the same event must not be stored twice.
     key: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)
+
+
+class Recording(Base):
+    """A video of the browser, such as the repeat check of a defect."""
+    __tablename__ = "recordings"
+    __table_args__ = (UniqueConstraint("run_id", "name"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.id"))
+    # Findings and executions name their recording with it.
+    name: Mapped[str] = mapped_column(String(200))
+    size: Mapped[int] = mapped_column(Integer)
+    # Never loaded by accident, because it may have 25 MB.
+    data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
 
 class WorkflowRecord(Base):

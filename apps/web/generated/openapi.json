@@ -15741,6 +15741,17 @@
             ],
             "title": "Trace File"
           },
+          "video_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video File"
+          },
           "review": {
             "anyOf": [
               {

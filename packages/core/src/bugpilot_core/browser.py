@@ -241,6 +241,8 @@ class BrowserRuntime:
         self.log: list[dict] = []
         self.began = time.monotonic()
         self._recording: Path | None = None
+        # The name of the recording that is under way, when it is kept in any case.
+        self._keep: str | None = None
 
     @staticmethod
     def _empty_map() -> dict:
@@ -275,6 +277,8 @@ class BrowserRuntime:
         return self
 
     async def __aexit__(self, *_):
+        with suppress(PlaywrightError, OSError):
+            await self.finish()
         if self.browser:
             with suppress(PlaywrightError):
                 await self.browser.close()
@@ -443,9 +447,12 @@ class BrowserRuntime:
 
     async def reset(
         self, url: str | None = None, viewport: tuple[int, int] | None = None, trace: bool = False,
-        video: bool = False,
+        video: bool = False, keep: str | None = None,
     ) -> None:
-        """Open a fresh isolated context, relaunching the browser if it crashed."""
+        """Open a fresh isolated context, relaunching the browser if it crashed.
+
+        With `keep`, it is recorded into a file of this name, which is complete as soon as the next
+        context opens."""
         self.meter.tool("context")
         await self.finish()
         if self.browser is None or not self.browser.is_connected():
@@ -458,7 +465,8 @@ class BrowserRuntime:
             else {"width": 1280, "height": 720}
         )
         recording: dict[str, Any] = {}
-        if video:
+        self._keep = keep
+        if video or keep:
             self._recording = self.directory / f"recording-{uuid4().hex}"
             width = min(VIDEO_WIDTH, size["width"])
             recording = {"record_video_dir": self._recording, "record_video_size": {
@@ -486,8 +494,8 @@ class BrowserRuntime:
 
     async def finish(self, keep: str | None = None) -> str | None:
         """Close the page. Only then is a recording complete. Returns its name when it is kept."""
-        page, folder = self.page, self._recording
-        self._recording = None
+        page, folder, keep = self.page, self._recording, keep or self._keep
+        self._recording = self._keep = None
         if self.context:
             with suppress(PlaywrightError):
                 await self.context.close()
@@ -1490,6 +1498,7 @@ class BrowserRuntime:
 
     async def execute(
         self, dataset: Dataset, authorized: bool, evidence_name: str, trace: bool = False,
+        record: bool = False,
     ) -> Outcome:
         if not authorized:
             raise PolicyError("Synthetic fill and submission permission is required")
@@ -1505,7 +1514,7 @@ class BrowserRuntime:
         check_url(page_url, self.settings, self.url)
         # Never trace an authenticated context: traces embed cookies and page content.
         trace = trace and self.storage_state is None
-        await self.reset(page_url, trace=trace)
+        await self.reset(page_url, trace=trace, keep=f"{evidence_name}.webm" if record else None)
         try:
             return await self._run_scenario(dataset, form_info, page_url, evidence_name)
         finally:

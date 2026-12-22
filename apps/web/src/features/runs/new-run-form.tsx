@@ -428,8 +428,8 @@ export function NewRunForm({
             )}
             <Choice
               kind="checkbox"
-              label="Record repeat checks"
-              hint="Saves a Playwright trace for each bug. Never recorded when a run is signed in."
+              label="Save a Playwright trace for each bug"
+              hint="For developers. Bugs that can be seen happening always get a video. No trace is saved when a run is signed in."
               {...register("trace")}
             />
           </div>

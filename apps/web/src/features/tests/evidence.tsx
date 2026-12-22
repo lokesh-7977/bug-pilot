@@ -33,13 +33,12 @@ export function Recording({
   runId,
   name,
   video,
-  jumps = true,
+  note = "Recording of the browser. Choose the time of a step to jump to it.",
 }: {
   runId: string;
   name: string;
   video: RefObject<HTMLVideoElement | null>;
-  /** Whether the steps beside it carry times. */
-  jumps?: boolean;
+  note?: string;
 }) {
   return (
     <figure className="grid gap-1.5">
@@ -52,10 +51,7 @@ export function Recording({
         preload="metadata"
         className="max-h-[28rem] w-full rounded-md border border-line-strong bg-tint"
       />
-      <figcaption className="text-sm text-ink-3">
-        Recording of the browser.
-        {jumps && " Choose the time of a step to jump to it."}
-      </figcaption>
+      <figcaption className="text-sm text-ink-3">{note}</figcaption>
     </figure>
   );
 }

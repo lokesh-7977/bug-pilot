@@ -8,7 +8,7 @@ Where things are in the dashboard, and what happens at each step.
 2. Without runs, **Overview** shows an address field and whether the database, queue, worker and browser answer.
 3. Enter an address and choose **Start scan**. The project is created and named after the site.
 4. The run page shows the browser, the pages found and each check as it happens. A message appears when a run ends, also on other pages.
-5. Open a finding for expected and actual behavior, steps and pictures.
+5. Open a finding for expected and actual behavior, steps and pictures. **Watch it happen** plays a video of the defect, if it is one that can be seen.
 
 Later scans start with **New run**. Choosing **Custom** adds checks, limits, a login, recordings and paths to skip.
 

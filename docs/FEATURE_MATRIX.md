@@ -29,7 +29,7 @@ The table records evidence for each capability. Test references identify related
 | F21 | Reusable regression suites | in progress | test_saved_tests.py. Suite history exists. Import currently accepts CaseInput JSON |
 | F22 | Self-healing | in progress | test_saved_tests.py. Locator repair recorded. Verify on more layout changes |
 | F23 | Screenshots and evidence | automated tests passed | test_evidence.py. Screenshots and evidence access checks |
-| F24 | Video recordings | automated tests passed | test_evidence.py. Configurable video and traces |
+| F24 | Video recordings | live verified | test_evidence.py, test_recordings.py. Each visible defect has a video, stored in the database and played in Chromium |
 | F25 | Authentication testing | in progress | test_evidence.py. Sessions and manual login. OAuth coverage incomplete |
 | F26 | Email/SMS OTP | in progress | test_evidence.py. Inbox and manual codes. SMS provider outstanding |
 | F27 | Custom fixtures | automated tests passed | test_evidence.py. Fixture hooks and teardown tests |
