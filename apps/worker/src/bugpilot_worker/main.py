@@ -23,8 +23,9 @@ from bugpilot_core.workflow_store import KINDS, approved_rules, record, reserve_
 from celery import Celery
 from celery.signals import worker_ready
 from celery.worker.control import inspect_command
-from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from sqlalchemy import select
+
+from bugpilot_worker.checkpoints import ThreadedSaver
 
 settings = Settings()
 log = configure_logging("worker", settings.log_level)
@@ -176,7 +177,7 @@ def _execute(store: Store, run_id: str, generation: int) -> None:
             assert request
             ready = await signed_in(request)
             dsn = settings.database_url.replace("postgresql+psycopg://", "postgresql://")
-            async with AsyncPostgresSaver.from_conn_string(dsn) as saver:
+            with ThreadedSaver.from_conn_string(dsn) as saver:
                 return await run_agent(
                     run_id,
                     url,

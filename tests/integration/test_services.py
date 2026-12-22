@@ -15,9 +15,9 @@ from bugpilot_core.config import Settings
 from bugpilot_core.contracts import Decision
 from bugpilot_core.database import Run, Store
 from bugpilot_worker import main as worker
+from bugpilot_worker.checkpoints import ThreadedSaver
 from celery.contrib.testing.worker import start_worker
 from fastapi.testclient import TestClient
-from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 pytestmark = [
     pytest.mark.skipif(
@@ -56,11 +56,8 @@ def test_real_queue_worker_checkpoints_and_sse(fixture_server, tmp_path, monkeyp
     store = Store(database_url)
     dsn = database_url.replace("postgresql+psycopg://", "postgresql://")
 
-    async def setup():
-        async with AsyncPostgresSaver.from_conn_string(dsn) as saver:
-            await saver.setup()
-
-    asyncio.run(setup())
+    with ThreadedSaver.from_conn_string(dsn) as saver:
+        saver.setup()
 
     async def fixture_agent(*args, **kwargs):
         return await run_agent(*args, **kwargs, planner=FixturePlanner())
@@ -114,7 +111,7 @@ def test_real_queue_worker_checkpoints_and_sse(fixture_server, tmp_path, monkeyp
                 assert len(store.events(run_id)) == before
 
                 async def durable_checkpoint():
-                    async with AsyncPostgresSaver.from_conn_string(dsn) as saver:
+                    with ThreadedSaver.from_conn_string(dsn) as saver:
                         checkpoint = await saver.aget_tuple({"configurable": {"thread_id": run_id}})
                         assert checkpoint is not None
                         assert len(checkpoint.checkpoint["channel_values"]["completed"]) == 7
