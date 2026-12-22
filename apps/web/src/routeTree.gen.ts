@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as JoinRouteImport } from './routes/join'
+import { Route as SetPasswordRouteImport } from './routes/set-password'
+import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppApprovalsRouteImport } from './routes/_app.approvals'
 import { Route as AppIntegrationsRouteImport } from './routes/_app.integrations'
@@ -41,6 +43,16 @@ const AppRoute = AppRouteImport.update({
 const JoinRoute = JoinRouteImport.update({
   id: '/join',
   path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetPasswordRoute = SetPasswordRouteImport.update({
+  id: '/set-password',
+  path: '/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -127,6 +139,8 @@ const AppTestsNewRoute = AppTestsNewRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/join': typeof JoinRoute
+  '/set-password': typeof SetPasswordRoute
+  '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/approvals': typeof AppApprovalsRoute
   '/integrations': typeof AppIntegrationsRoute
@@ -147,6 +161,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/join': typeof JoinRoute
+  '/set-password': typeof SetPasswordRoute
+  '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/approvals': typeof AppApprovalsRoute
   '/integrations': typeof AppIntegrationsRoute
@@ -169,6 +185,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/join': typeof JoinRoute
+  '/set-password': typeof SetPasswordRoute
+  '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/_app/approvals': typeof AppApprovalsRoute
   '/_app/integrations': typeof AppIntegrationsRoute
@@ -191,6 +209,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/join'
+    | '/set-password'
+    | '/setup'
     | '/sign-in'
     | '/approvals'
     | '/integrations'
@@ -211,6 +231,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/join'
+    | '/set-password'
+    | '/setup'
     | '/sign-in'
     | '/approvals'
     | '/integrations'
@@ -232,6 +254,8 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/join'
+    | '/set-password'
+    | '/setup'
     | '/sign-in'
     | '/_app/approvals'
     | '/_app/integrations'
@@ -254,6 +278,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   JoinRoute: typeof JoinRoute
+  SetPasswordRoute: typeof SetPasswordRoute
+  SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
   ApiSplatRoute: typeof ApiSplatRoute
 }
@@ -279,6 +305,20 @@ declare module '@tanstack/react-router' {
       path: '/join'
       fullPath: '/join'
       preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/set-password': {
+      id: '/set-password'
+      path: '/set-password'
+      fullPath: '/set-password'
+      preLoaderRoute: typeof SetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -436,6 +476,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   JoinRoute: JoinRoute,
+  SetPasswordRoute: SetPasswordRoute,
+  SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
   ApiSplatRoute: ApiSplatRoute,
 }

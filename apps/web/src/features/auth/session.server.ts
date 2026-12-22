@@ -18,7 +18,8 @@ import {
  * sends this cookie to the site under test. That site must not be able to read the API token.
  */
 const COOKIE = "bugpilot_session";
-const MAX_AGE_SECONDS = 12 * 60 * 60;
+// As long as the API keeps a sign-in: SESSION_DAYS in bugpilot_core/accounts.py.
+const MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 const processState = globalThis as typeof globalThis & {
   bugpilotSessionSecret?: string;

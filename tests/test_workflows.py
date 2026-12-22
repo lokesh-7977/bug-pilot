@@ -17,6 +17,7 @@ from bugpilot_core.lifecycle import claim, finish, reconcile_expired, transition
 from bugpilot_core.workflow_store import record, reserve_press
 from bugpilot_core.workflows import GateError
 from bugpilot_evals.apps.services import Shop
+from conftest import add_operator
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -123,9 +124,10 @@ def store(tmp_path, database_url, monkeypatch):
         session.add(Project(id="project", name="Demo", url="http://localhost:3001"))
         session.flush()
         session.add(Run(id="run", project_id="project", request={"objective": "Test"}))
+    add_operator(store)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "settings", Settings(
-        api_token="x" * 32, trusted_local_mode=True, allowed_origins="http://localhost:3001",
+        trusted_local_mode=True, allowed_origins="http://localhost:3001",
         artifact_dir=tmp_path, database_url=database_url))
     yield store
     store.engine.dispose()

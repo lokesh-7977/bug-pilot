@@ -185,7 +185,7 @@ dependencies = [
 requires-dist = [
     { name = "anthropic", specifier = ">=1" },
     { name = "croniter", specifier = ">=6" },
-    { name = "cryptography", specifier = ">=44" },
+    { name = "cryptography", specifier = ">=45" },
     { name = "faker", specifier = ">=37" },
     { name = "google-genai", specifier = ">=1.0" },
     { name = "httpx", extras = ["socks"], specifier = ">=0.28" },

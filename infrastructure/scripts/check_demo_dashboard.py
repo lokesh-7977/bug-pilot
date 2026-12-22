@@ -1,22 +1,26 @@
-"""Local-only browser acceptance check. Copying saves a prompt version on Demo."""
+"""Local-only browser acceptance check. Copying saves a prompt version on Demo.
 
+Signs in with BUGPILOT_EMAIL and BUGPILOT_PASSWORD, or asks for them. Neither is stored or shown."""
+
+import os
 import sys
+from getpass import getpass
 
 import httpx
-from bugpilot_core.config import Settings
 from playwright.sync_api import sync_playwright
 
-WEB = "http://127.0.0.1:3000"
-API = "http://127.0.0.1:8000"
+WEB = os.getenv("BUGPILOT_WEB_URL", "http://127.0.0.1:3000")
+API = os.getenv("BUGPILOT_API_URL", "http://127.0.0.1:8000")
 stage = "Demo selection"
 
 
 def check():
     global stage
-    token = Settings().api_token
-    with httpx.Client(
-        base_url=API, headers={"Authorization": "Bearer " + token}, trust_env=False
-    ) as api:
+    email = os.getenv("BUGPILOT_EMAIL") or input("Email address: ")
+    password = os.getenv("BUGPILOT_PASSWORD") or getpass("Password: ")
+    with httpx.Client(base_url=API, trust_env=False) as api:
+        signed_in = api.post("/sign-in", json={"email": email, "password": password})
+        api.headers["Authorization"] = "Bearer " + signed_in.raise_for_status().json()["token"]
         (demo,) = [
             p
             for p in api.get("/projects").raise_for_status().json()
@@ -24,7 +28,7 @@ def check():
         ]
         project = demo["id"]
         findings = api.get("/findings", params={"project_id": project}).raise_for_status().json()
-        finding = next(f for f in findings if f["project_id"] == project)
+        finding = findings[0]
         jobs = api.get(f"/projects/{project}/v1/evaluations").raise_for_status().json()
         latest = next(job["report"] for job in jobs if job["report"])
         case_id = latest["cases"][0]["id"]
@@ -51,11 +55,12 @@ def check():
         stage = "sign in"
         page.goto(WEB + "/sign-in")
         page.wait_for_load_state("networkidle")
-        page.locator('input[name="token"]').fill(token)
+        page.locator('input[name="email"]').fill(email)
+        page.locator('input[name="password"]').fill(password)
         stage = "sign in submit"
         page.get_by_role("button", name="Sign in", exact=True).click()
         stage = "sign in redirect"
-        page.locator('input[name="token"]').wait_for(state="detached")
+        page.locator('input[name="password"]').wait_for(state="detached")
         stage = "product"
         page.goto(f"{WEB}/projects/{project}?tab=product")
         search = page.get_by_label("What to look up")

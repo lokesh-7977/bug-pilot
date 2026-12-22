@@ -2171,53 +2171,6 @@
         }
       }
     },
-    "/me": {
-      "get": {
-        "summary": "Me",
-        "operationId": "me_me_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MeView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/sign-in": {
-      "post": {
-        "summary": "Sign In",
-        "description": "Check an access token and record that it was used to sign in.",
-        "operationId": "sign_in_sign_in_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MeView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/metrics/summary": {
       "get": {
         "summary": "Metrics Summary",
@@ -2239,6 +2192,377 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/setup": {
+      "get": {
+        "summary": "Setup State",
+        "description": "The dashboard asks this first, to know whether the operator has an account yet.",
+        "operationId": "setup_state_setup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Set Up",
+        "description": "Make the account of the operator. This works once, and only in a local installation.",
+        "operationId": "set_up_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sign-in": {
+      "post": {
+        "summary": "Sign In",
+        "operationId": "sign_in_sign_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordSignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/password": {
+      "post": {
+        "summary": "Choose Password",
+        "description": "Set the password with a one-time link, for a new account or after forgetting it.",
+        "operationId": "choose_password_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "summary": "Me",
+        "operationId": "me_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Update Me",
+        "operationId": "update_me_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/sign-out": {
+      "post": {
+        "summary": "Sign Out",
+        "operationId": "sign_out_sign_out_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/password": {
+      "post": {
+        "summary": "Change Password",
+        "description": "Everybody else who is signed in to this account has to sign in again.",
+        "operationId": "change_password_me_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/tokens": {
+      "get": {
+        "summary": "Tool Tokens",
+        "operationId": "tool_tokens_me_tokens_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ToolToken"
+                  },
+                  "type": "array",
+                  "title": "Response Tool Tokens Me Tokens Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Tool Token",
+        "description": "For the command line, CI and coding agents, which cannot type a password.",
+        "operationId": "create_tool_token_me_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolTokenInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewToolToken"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/me/tokens/{token_id}": {
+      "delete": {
+        "summary": "Delete Tool Token",
+        "operationId": "delete_tool_token_me_tokens__token_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/users": {
@@ -2269,13 +2593,13 @@
       },
       "post": {
         "summary": "Create User",
-        "description": "Return the new token once. Only its hash is stored, so it cannot be shown again.",
+        "description": "Add a person. They choose their password with the link, so nobody else ever knows it.",
         "operationId": "create_user_users_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UserInput"
+                "$ref": "#/components/schemas/PersonInput"
               }
             }
           },
@@ -2286,7 +2610,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordLink"
+                }
               }
             }
           },
@@ -2308,11 +2634,11 @@
         ]
       }
     },
-    "/users/{user_id}/token": {
+    "/users/{user_id}/password-link": {
       "post": {
-        "summary": "Replace Token",
-        "description": "Issue a new token. The previous one stops working immediately.",
-        "operationId": "replace_token_users__user_id__token_post",
+        "summary": "Renew Link",
+        "description": "A new link for somebody who forgot the password. The old password works until it is used.",
+        "operationId": "renew_link_users__user_id__password_link_post",
         "security": [
           {
             "HTTPBearer": []
@@ -2330,11 +2656,18 @@
           }
         ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TokenInput"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Address"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
               }
             }
           }
@@ -2344,7 +2677,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordLink"
+                }
               }
             }
           },
@@ -2364,7 +2699,7 @@
     "/users/{user_id}": {
       "delete": {
         "summary": "Deactivate User",
-        "description": "Revoke access immediately. Projects and run history are kept.",
+        "description": "Takes effect with the next request. Projects and run history are kept.",
         "operationId": "deactivate_user_users__user_id__delete",
         "security": [
           {
@@ -7626,6 +7961,21 @@
   },
   "components": {
     "schemas": {
+      "Address": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "Address"
+      },
       "AiCheck": {
         "properties": {
           "works": {
@@ -12408,6 +12758,18 @@
             "maxLength": 100,
             "title": "Name",
             "default": ""
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email",
+            "default": ""
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Password",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -12448,18 +12810,6 @@
               }
             ],
             "title": "Token"
-          },
-          "token_expires_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Token Expires At"
           }
         },
         "additionalProperties": false,
@@ -12468,8 +12818,7 @@
           "workspace_id",
           "workspace_name",
           "role",
-          "token",
-          "token_expires_at"
+          "token"
         ],
         "title": "Joined"
       },
@@ -12835,6 +13184,29 @@
         ],
         "title": "Link"
       },
+      "LinkInput": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Code"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "password"
+        ],
+        "title": "LinkInput"
+      },
       "LinkedTest": {
         "properties": {
           "id": {
@@ -13089,6 +13461,17 @@
             "type": "string",
             "title": "Name"
           },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
           "operator": {
             "type": "boolean",
             "title": "Operator"
@@ -13099,6 +13482,7 @@
         "required": [
           "id",
           "name",
+          "email",
           "operator"
         ],
         "title": "MeView"
@@ -13522,6 +13906,35 @@
         ],
         "title": "NavigationView"
       },
+      "NewAccount": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "password"
+        ],
+        "title": "NewAccount"
+      },
       "NewInvitation": {
         "properties": {
           "id": {
@@ -13569,6 +13982,49 @@
           "code"
         ],
         "title": "NewInvitation"
+      },
+      "NewToolToken": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "expires_at",
+          "token"
+        ],
+        "title": "NewToolToken"
       },
       "Outcome": {
         "properties": {
@@ -13881,6 +14337,103 @@
         "title": "PageSpeed",
         "description": "One measured load on the machine that ran the check. Visitors may see other numbers."
       },
+      "PasswordChange": {
+        "properties": {
+          "current": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Current"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "current",
+          "password"
+        ],
+        "title": "PasswordChange"
+      },
+      "PasswordLink": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "code",
+          "expires_at"
+        ],
+        "title": "PasswordLink"
+      },
+      "PasswordSignIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "PasswordSignIn"
+      },
+      "PersonInput": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "name"
+        ],
+        "title": "PersonInput"
+      },
       "Place": {
         "properties": {
           "source": {
@@ -14040,6 +14593,35 @@
           "sources"
         ],
         "title": "ProductView"
+      },
+      "ProfileInput": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "name",
+          "password"
+        ],
+        "title": "ProfileInput"
       },
       "ProjectInput": {
         "properties": {
@@ -15928,6 +16510,20 @@
         ],
         "title": "SessionInput"
       },
+      "SetupState": {
+        "properties": {
+          "needed": {
+            "type": "boolean",
+            "title": "Needed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "needed"
+        ],
+        "title": "SetupState"
+      },
       "Share": {
         "properties": {
           "total": {
@@ -16004,6 +16600,31 @@
           "hands"
         ],
         "title": "SignInInput"
+      },
+      "SignedIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "me": {
+            "$ref": "#/components/schemas/MeView"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token",
+          "expires_at",
+          "me"
+        ],
+        "title": "SignedIn",
+        "description": "The dashboard's server keeps the token in an encrypted cookie. Page code never gets it."
       },
       "SlowRequest": {
         "properties": {
@@ -16664,8 +17285,52 @@
         ],
         "title": "Text"
       },
-      "TokenInput": {
+      "ToolToken": {
         "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ToolToken"
+      },
+      "ToolTokenInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
           "expires_in_days": {
             "type": "integer",
             "maximum": 365.0,
@@ -16676,7 +17341,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "TokenInput"
+        "required": [
+          "name"
+        ],
+        "title": "ToolTokenInput"
       },
       "UnclearRequirement": {
         "properties": {
@@ -16743,29 +17411,6 @@
         ],
         "title": "UnreachablePage"
       },
-      "UserInput": {
-        "properties": {
-          "expires_in_days": {
-            "type": "integer",
-            "maximum": 365.0,
-            "minimum": 1.0,
-            "title": "Expires In Days",
-            "default": 90
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "UserInput"
-      },
       "UserView": {
         "properties": {
           "id": {
@@ -16776,21 +17421,24 @@
             "type": "string",
             "title": "Name"
           },
-          "active": {
-            "type": "boolean",
-            "title": "Active"
-          },
-          "token_expires_at": {
+          "email": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Token Expires At"
+            "title": "Email"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password"
           },
           "created_at": {
             "type": "string",
@@ -16803,8 +17451,9 @@
         "required": [
           "id",
           "name",
+          "email",
           "active",
-          "token_expires_at",
+          "has_password",
           "created_at"
         ],
         "title": "UserView"

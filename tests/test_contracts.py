@@ -9,6 +9,7 @@ from bugpilot_core.api_tests import read_path, schema_errors, status_matches
 from bugpilot_core.config import Settings
 from bugpilot_core.database import Base, Store
 from bugpilot_core.openapi import ContractError, compare, generate_tests, operations, parse
+from conftest import add_operator
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
@@ -115,9 +116,10 @@ def test_checks():
 def client(tmp_path, database_url, monkeypatch):
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    add_operator(store)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "settings", Settings(
-        api_token="x" * 32, trusted_local_mode=True, allowed_origins="*",
+        trusted_local_mode=True, allowed_origins="*",
         artifact_dir=tmp_path, session_state_encryption_key=Fernet.generate_key().decode()))
     monkeypatch.setattr(main.queue, "send_task", lambda *a, **kw: None)
     with TestClient(main.app) as made:
@@ -176,7 +178,9 @@ def test_cases_suites_versions_and_access(client):
     assert environment.json()["secret_names"] == ["authorization"]
     assert "abcdef" not in environment.text
 
-    token = client.post("/users", json={"name": "Other"}).json()["token"]
+    link = client.post("/users", json={"name": "Other", "email": "other@example.com"}).json()["code"]
+    token = client.post("/password", json={
+        "code": link, "password": "a long password"}).json()["token"]
     other = {"Authorization": f"Bearer {token}"}
     for path in (f"/tests/{case['id']}", f"/projects/{project}/tests", suites,
                  f"/projects/{project}/environments", f"/runs/{run_id}/tests"):

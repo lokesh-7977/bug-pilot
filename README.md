@@ -20,11 +20,10 @@ Prerequisites: Node 24, pnpm 11.2.2, Python 3.12+, uv, Docker Desktop (or local 
 ```powershell
 pnpm install
 uv sync --all-packages
-Copy-Item .env.example .env
-uv run python -c "import secrets; print(secrets.token_urlsafe(32))"
+uv run python infrastructure/scripts/configure_local.py   # creates .env only if it is missing
 ```
 
-Put the generated token in `.env` as `API_TOKEN`. An AI model is optional; the dashboard shows the settings under Integrations. Set `ALLOW_MODEL_CALLS=true` only when you accept its costs. The default is off. Never put the key in a frontend environment variable.
+An AI model is optional; the dashboard shows the settings under Integrations. Set `ALLOW_MODEL_CALLS=true` only when you accept its costs. The default is off. Never put the key in a frontend environment variable.
 
 For the local services route:
 
@@ -36,7 +35,7 @@ uv run playwright install chromium
 pnpm dev
 ```
 
-Open http://localhost:3000, sign in with the API token, and create a run targeting `http://localhost:3001`. `pnpm dev` starts the frontend, demo, API, and Celery worker. Windows development uses Celery's solo pool; use Linux workers for deployment. The migration initializes application tables and LangGraph checkpoint tables. A browser-directory environment variable must also be available to the worker; `.env.example` includes the workspace-relative path.
+Open http://localhost:3000. The first visit asks for the name, email address and password of the operator. Then create a run targeting `http://localhost:3001`. `pnpm dev` starts the frontend, demo, API, and Celery worker. Windows development uses Celery's solo pool; use Linux workers for deployment. The migration initializes application tables and LangGraph checkpoint tables. A browser-directory environment variable must also be available to the worker; `.env.example` includes the workspace-relative path.
 
 Alternatively, run the whole backend in Docker:
 

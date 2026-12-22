@@ -18,6 +18,7 @@ from bugpilot_core.database import Base, Event, Execution, Run, Store
 from bugpilot_core.model import ModelError, ask, connect
 from bugpilot_core.requirements import DocumentError, extract, read_document
 from bugpilot_core.source_code import SourceError, analyse, normalise
+from conftest import add_operator
 from docx import Document
 from fastapi.testclient import TestClient
 
@@ -43,9 +44,10 @@ Then the sign-in page appears
 def api(tmp_path, monkeypatch, database_url):
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    add_operator(store, TOKEN)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "settings", Settings(
-        _env_file=None, api_token=TOKEN, trusted_local_mode=True, allowed_origins="*",
+        _env_file=None, trusted_local_mode=True, allowed_origins="*",
         artifact_dir=tmp_path, database_url=database_url))
     monkeypatch.setattr(main.queue, "send_task", lambda *a, **kw: None)
     monkeypatch.setattr("bugpilot_api.understanding.ingest", lambda *a: None)
@@ -418,7 +420,7 @@ def test_ai_drafts_wait_for_a_person_and_invented_ones_are_dropped(api, provider
     project = project_of(api)
     assert api.post(f"/projects/{project}/plan/suggest", json={}).status_code == 503
     monkeypatch.setattr(main, "settings", ai_settings(
-        "openai", provider.url, api_token=TOKEN, trusted_local_mode=True, allowed_origins="*",
+        "openai", provider.url, trusted_local_mode=True, allowed_origins="*",
         max_authorized_run_cost_usd="1", database_url="sqlite://"))
     assert api.post(f"/projects/{project}/plan/suggest", json={}).status_code == 422
     observed(api, project)

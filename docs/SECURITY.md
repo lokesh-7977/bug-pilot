@@ -59,5 +59,5 @@ The API checks the role on every request. A changing endpoint without a listed p
 - Chromium runs in the worker container, which also holds keys. A hostile site that breaks out of Chromium could read them. Test only sites you trust.
 - The worker can reach the internet, because it calls the AI provider.
 - Nobody checks that a person owns the site they add.
-- No single sign-on, no TLS, no limit on requests without a token.
+- No single sign-on, no second factor, no TLS.
 - No outside security review has taken place.

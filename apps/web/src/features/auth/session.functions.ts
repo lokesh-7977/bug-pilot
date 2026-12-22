@@ -4,67 +4,85 @@ import type { Schemas } from "~/shared/api/client";
 import { ANONYMOUS, callApi } from "~/shared/api/upstream.server";
 import { clearToken, writeToken } from "./session.server";
 
-const Credentials = z.object({
-  token: z
-    .string()
-    .trim()
-    .min(1, "Enter your access token")
-    .max(500)
-    .regex(/^[\x21-\x7e]+$/, "A token has no spaces or special symbols"),
-});
+/** What page code learns. The token itself stays on the server, in the encrypted cookie. */
+type Entered = { problem: string | null };
+
+const text = (max: number) => z.string().min(1).max(max);
+const email = z.string().trim().min(3).max(254);
+const password = text(200);
+
+function send(path: string, body: unknown, signedIn = false) {
+  return callApi(
+    path,
+    {
+      method: "POST",
+      headers: new Headers({ "content-type": "application/json" }),
+      body: JSON.stringify(body),
+    },
+    signedIn ? undefined : ANONYMOUS,
+  );
+}
+
+/** The API answers with a sentence, or with a list of fields that have the wrong form. */
+async function problemOf(response: Response) {
+  const body = (await response.json().catch(() => null)) as {
+    detail?: string | { msg?: string }[];
+  } | null;
+  const detail = body?.detail;
+  if (typeof detail === "string") return detail;
+  const first = detail?.[0]?.msg?.replace(/^Value error, /, "");
+  return first ?? "That did not work. Try again.";
+}
+
+async function enter(path: string, body: unknown): Promise<Entered> {
+  const response = await send(path, body);
+  if (!response.ok) return { problem: await problemOf(response) };
+  writeToken(((await response.json()) as Schemas["SignedIn"]).token);
+  return { problem: null };
+}
 
 export const signIn = createServerFn({ method: "POST" })
-  .validator(Credentials)
-  .handler(async ({ data }): Promise<{ problem: string | null }> => {
-    const response = await callApi("/sign-in", { method: "POST" }, data.token);
-    if (response.ok) {
-      writeToken(data.token);
-      return { problem: null };
-    }
-    if (response.status === 401) {
-      return {
-        problem:
-          "That token was not accepted. It may be mistyped, replaced or expired.",
-      };
-    }
-    const body = (await response.json().catch(() => null)) as {
-      detail?: string;
-    } | null;
-    return { problem: body?.detail ?? "Sign-in failed. Try again." };
-  });
+  .validator(z.object({ email, password }))
+  .handler(({ data }) => enter("/sign-in", data));
+
+/** True until the operator made the first account. */
+export const needsSetup = createServerFn({ method: "GET" }).handler(
+  async (): Promise<boolean> => {
+    const response = await callApi("/setup", {}, ANONYMOUS);
+    if (!response.ok) return false;
+    return ((await response.json()) as Schemas["SetupState"]).needed;
+  },
+);
+
+export const setUp = createServerFn({ method: "POST" })
+  .validator(z.object({ name: text(100), email, password }))
+  .handler(({ data }) => enter("/setup", data));
+
+export const choosePassword = createServerFn({ method: "POST" })
+  .validator(z.object({ code: z.string().min(20).max(100), password }))
+  .handler(({ data }) => enter("/password", data));
 
 const Invitation = z.object({
   code: z.string().min(20).max(100),
   name: z.string().max(100),
+  email: z.string().max(254),
+  password: z.string().max(200),
   signedIn: z.boolean(),
 });
-type Outcome = { problem: string | null; joined: Schemas["Joined"] | null };
 
-/** A new person is signed in at once, and gets the token to keep for next time. */
+/** A new person is signed in at once. */
 export const join = createServerFn({ method: "POST" })
   .validator(Invitation)
-  .handler(async ({ data }): Promise<Outcome> => {
-    const response = await callApi(
-      "/join",
-      {
-        method: "POST",
-        headers: new Headers({ "content-type": "application/json" }),
-        body: JSON.stringify({ code: data.code, name: data.name }),
-      },
-      data.signedIn ? undefined : ANONYMOUS,
-    );
-    const body: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
-      const detail = (body as { detail?: unknown } | null)?.detail;
-      const problem =
-        typeof detail === "string" ? detail : "Joining failed. Try again.";
-      return { problem, joined: null };
-    }
-    const joined = body as Schemas["Joined"];
-    if (joined.token) writeToken(joined.token);
-    return { problem: null, joined };
+  .handler(async ({ data: { signedIn, ...data } }): Promise<Entered> => {
+    const response = await send("/join", data, signedIn);
+    if (!response.ok) return { problem: await problemOf(response) };
+    const { token } = (await response.json()) as Schemas["Joined"];
+    if (token) writeToken(token);
+    return { problem: null };
   });
 
 export const signOut = createServerFn({ method: "POST" }).handler(async () => {
+  // Also ends it in the API, so that a copy of the cookie is worth nothing.
+  await callApi("/sign-out", { method: "POST" });
   clearToken();
 });

@@ -4,7 +4,7 @@ Where things are in the dashboard, and what happens at each step.
 
 ## First scan
 
-1. Sign in with your access token. The operator's token is `API_TOKEN` in `.env`.
+1. Sign in with your email address and password. The first person on a new installation creates the account of the operator. Everybody else gets a link to choose a password.
 2. Without runs, **Overview** shows an address field and whether the database, queue, worker and browser answer.
 3. Enter an address and choose **Start scan**. The project is created and named after the site.
 4. The run page shows the browser, the pages found and each check as it happens. A message appears when a run ends, also on other pages.

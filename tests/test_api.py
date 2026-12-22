@@ -3,6 +3,7 @@ from threading import Timer
 from bugpilot_api import main
 from bugpilot_core.config import Settings
 from bugpilot_core.database import Base, Dispatch, Run, Store
+from conftest import add_operator
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -10,12 +11,12 @@ from sqlalchemy import select
 def test_auth_project_persistence_and_safe_cancellation(tmp_path, database_url, monkeypatch):
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    add_operator(store)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(
         main,
         "settings",
         Settings(
-            api_token="x" * 32,
             trusted_local_mode=True,
             allowed_origins="http://localhost:3001",
             gemini_api_key="test-placeholder",

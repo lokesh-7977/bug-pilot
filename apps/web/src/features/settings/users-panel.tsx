@@ -4,7 +4,6 @@ import { type FormEvent, useState } from "react";
 import { api, type Schemas, unwrap } from "~/shared/api/client";
 import { Button } from "~/shared/ui/button";
 import { ConfirmDialog } from "~/shared/ui/confirm-dialog";
-import { CopyButton } from "~/shared/ui/copy-button";
 import { Dialog, DialogActions } from "~/shared/ui/dialog";
 import { Field, Input } from "~/shared/ui/field";
 import {
@@ -18,49 +17,48 @@ import {
   Th,
 } from "~/shared/ui/layout";
 import { StatusIcon } from "~/shared/ui/status";
-import { Time } from "~/shared/ui/time";
 import { toast, toastError } from "~/shared/ui/toast";
 import { usersQuery } from "./queries";
+import { ShownOnce } from "./shown-once";
 
 type User = Schemas["UserView"];
-type Issued = { name: string; token: string };
-const DAYS = 90;
+
+const accessOf = (user: User) =>
+  !user.active
+    ? (["cancelled", "Removed"] as const)
+    : user.has_password
+      ? (["passed", "Can sign in"] as const)
+      : (["not_run", "Has not chosen a password yet"] as const);
 
 export function UsersPanel() {
   const client = useQueryClient();
   const users = useQuery(usersQuery);
-  const [adding, setAdding] = useState(false);
-  const [issued, setIssued] = useState<Issued | null>(null);
-  const [replacing, setReplacing] = useState<User | null>(null);
+  // Null adds somebody. A person gets a new link, and may need an email address first.
+  const [editing, setEditing] = useState<User | null | undefined>();
   const [removing, setRemoving] = useState<User | null>(null);
   const refresh = () =>
     client.invalidateQueries({ queryKey: usersQuery.queryKey });
 
-  const add = useMutation({
-    mutationFn: async (body: { name: string; expires_in_days: number }) =>
-      (await unwrap(api.POST("/users", { body }))) as Issued,
-    onSuccess: async (result) => {
-      setAdding(false);
-      setIssued(result);
+  const link = useMutation({
+    mutationFn: (values: FormData) => {
+      const email = String(values.get("email")).trim();
+      return editing
+        ? unwrap(
+            api.POST("/users/{user_id}/password-link", {
+              params: { path: { user_id: editing.id } },
+              body: { email },
+            }),
+          )
+        : unwrap(
+            api.POST("/users", {
+              body: { name: String(values.get("name")).trim(), email },
+            }),
+          );
+    },
+    onSuccess: async () => {
+      setEditing(undefined);
       await refresh();
     },
-  });
-  const replace = useMutation({
-    mutationFn: async (user: User) => {
-      const result = (await unwrap(
-        api.POST("/users/{user_id}/token", {
-          params: { path: { user_id: user.id } },
-          body: { expires_in_days: DAYS },
-        }),
-      )) as { token: string };
-      return { name: user.name, token: result.token };
-    },
-    onSuccess: async (result) => {
-      setReplacing(null);
-      setIssued(result);
-      await refresh();
-    },
-    onError: toastError,
   });
   const remove = useMutation({
     mutationFn: (user: User) =>
@@ -76,28 +74,18 @@ export function UsersPanel() {
     },
     onError: toastError,
   });
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    add.mutate({
-      name: String(values.get("name")).trim(),
-      expires_in_days: Number(values.get("days")),
-    });
+  const open = (user: User | null) => {
+    link.reset();
+    setEditing(user);
   };
 
   return (
     <Panel className="max-w-4xl">
       <PanelHeader
         title="People"
-        description="Everyone who can sign in. They see their own projects and those of their workspaces."
+        description="Everyone else who can sign in. They see their own projects and those of their workspaces."
       >
-        <Button
-          onClick={() => {
-            add.reset();
-            setAdding(true);
-          }}
-        >
+        <Button onClick={() => open(null)}>
           <Plus aria-hidden />
           Add person
         </Button>
@@ -110,135 +98,122 @@ export function UsersPanel() {
         </Notice>
       ) : users.data.length === 0 ? (
         <EmptyState icon={Users} title="Only you so far">
-          Add someone to give them their own access token.
+          Add someone, then send them the link to choose a password.
         </EmptyState>
       ) : (
         <Table>
           <thead>
             <tr>
               <Th>Name</Th>
+              <Th>Email address</Th>
               <Th>Access</Th>
-              <Th>Token expires</Th>
               <Th>
                 <span className="sr-only">Actions</span>
               </Th>
             </tr>
           </thead>
           <tbody>
-            {users.data.map((user) => (
-              <tr key={user.id}>
-                <Td className="font-medium">{user.name}</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-1.5">
-                    <StatusIcon status={user.active ? "passed" : "cancelled"} />
-                    {user.active ? "Can sign in" : "Removed"}
-                  </span>
-                </Td>
-                <Td className="text-ink-2">
-                  {!user.active ? (
-                    "None"
-                  ) : user.token_expires_at ? (
-                    <Time value={user.token_expires_at} />
-                  ) : (
-                    "Never"
-                  )}
-                </Td>
-                <Td className="py-1.5">
-                  {user.active && (
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        size="sm"
-                        tone="ghost"
-                        onClick={() => setReplacing(user)}
-                      >
-                        Replace token
-                      </Button>
-                      <Button
-                        size="sm"
-                        tone="ghost"
-                        onClick={() => setRemoving(user)}
-                      >
-                        Remove
-                      </Button>
-                    </div>
-                  )}
-                </Td>
-              </tr>
-            ))}
+            {users.data.map((user) => {
+              const [status, access] = accessOf(user);
+              return (
+                <tr key={user.id}>
+                  <Td className="font-medium">{user.name}</Td>
+                  <Td className="text-ink-2 [overflow-wrap:anywhere]">
+                    {user.email ?? "None"}
+                  </Td>
+                  <Td>
+                    <span className="inline-flex items-center gap-1.5">
+                      <StatusIcon status={status} />
+                      {access}
+                    </span>
+                  </Td>
+                  <Td className="py-1.5">
+                    {user.active && (
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          size="sm"
+                          tone="ghost"
+                          onClick={() => open(user)}
+                        >
+                          New password link
+                        </Button>
+                        <Button
+                          size="sm"
+                          tone="ghost"
+                          onClick={() => setRemoving(user)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    )}
+                  </Td>
+                </tr>
+              );
+            })}
           </tbody>
         </Table>
       )}
 
       <Dialog
-        open={adding}
-        onOpenChange={setAdding}
-        title="Add a person"
-        description="They sign in with a token that is shown to you once."
+        open={editing !== undefined}
+        onOpenChange={() => setEditing(undefined)}
+        title={editing ? `New link for ${editing.name}` : "Add a person"}
+        description={
+          editing
+            ? "They choose a new password with it. The current one works until then."
+            : "You get a link to send them. They choose their own password with it."
+        }
       >
-        <form onSubmit={submit} className="grid gap-4">
-          <Field label="Name">
-            {(control) => (
-              <Input {...control} name="name" required maxLength={100} />
-            )}
-          </Field>
-          <Field label="Token works for (days)">
+        <form
+          className="grid gap-4"
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            link.mutate(new FormData(event.currentTarget));
+          }}
+        >
+          {!editing && (
+            <Field label="Name">
+              {(control) => (
+                <Input {...control} name="name" required maxLength={100} />
+              )}
+            </Field>
+          )}
+          <Field label="Email address">
             {(control) => (
               <Input
                 {...control}
-                name="days"
-                type="number"
-                min={1}
-                max={365}
+                name="email"
+                type="email"
                 required
-                defaultValue={DAYS}
+                maxLength={254}
+                autoComplete="off"
+                defaultValue={editing?.email ?? ""}
               />
             )}
           </Field>
-          {add.error && <Notice tone="error">{add.error.message}</Notice>}
+          {link.error && <Notice tone="error">{link.error.message}</Notice>}
           <DialogActions>
-            <Button onClick={() => setAdding(false)}>Cancel</Button>
-            <Button type="submit" tone="solid" pending={add.isPending}>
-              Add person
+            <Button onClick={() => setEditing(undefined)}>Cancel</Button>
+            <Button type="submit" tone="solid" pending={link.isPending}>
+              {editing ? "Make link" : "Add person"}
             </Button>
           </DialogActions>
         </form>
       </Dialog>
-
-      <Dialog
-        open={issued !== null}
-        onOpenChange={() => {
-          setIssued(null);
-          // The mutations keep their last result; the token must not stay in memory.
-          add.reset();
-          replace.reset();
-        }}
-        title={`Token for ${issued?.name ?? ""}`}
-        description="Copy it now and hand it over privately. It cannot be shown again."
-      >
-        <div className="grid gap-4">
-          <code className="select-all rounded-md bg-tint p-3 font-mono text-sm [overflow-wrap:anywhere]">
-            {issued?.token}
-          </code>
-          <DialogActions>
-            <CopyButton value={issued?.token ?? ""} label="Copy token" />
-          </DialogActions>
-        </div>
-      </Dialog>
-
-      <ConfirmDialog
-        open={replacing !== null}
-        onOpenChange={() => setReplacing(null)}
-        title={`Replace the token of ${replacing?.name ?? ""}?`}
-        description={`Their current token stops working at once. The new one works for ${DAYS} days.`}
-        action="Replace token"
-        pending={replace.isPending}
-        onConfirm={() => replacing && replace.mutate(replacing)}
+      <ShownOnce
+        value={
+          link.data &&
+          `${window.location.origin}/set-password#${link.data.code}`
+        }
+        title={`Link for ${link.data?.name ?? ""}`}
+        description="BugPilot sends no email, so send it to them yourself. It works once, for three days."
+        onClose={() => link.reset()}
       />
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={() => setRemoving(null)}
         title={`Remove ${removing?.name ?? ""}?`}
-        description="Their token stops working at once. Their projects and runs are kept."
+        description="They are signed out at once. Their projects and runs are kept."
         action="Remove person"
         pending={remove.isPending}
         onConfirm={() => removing && remove.mutate(removing)}

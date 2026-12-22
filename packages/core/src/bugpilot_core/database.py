@@ -28,19 +28,48 @@ class Base(DeclarativeBase):
 
 
 class User(Base):
-    """API user. The operator authenticates with API_TOKEN and has no row here."""
+    """A person who can sign in. The operator is the row whose id is accounts.OPERATOR."""
     __tablename__ = "users"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     name: Mapped[str] = mapped_column(String(100), unique=True)
-    # SHA-256 of a 256-bit random token; the token itself is shown once and never stored.
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    # Lower case. Empty only for people who were added before accounts had an email address.
+    email: Mapped[str | None] = mapped_column(String(254), unique=True, nullable=True)
+    # Empty until the person opened the link to set one.
+    password_hash: Mapped[str | None] = mapped_column(String(300), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
-    token_expires_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
+
+
+class Credential(Base):
+    """What lets a person in besides the password: a sign-in, a tool's token, a one-time link."""
+    __tablename__ = "credentials"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    # The tool that uses it, in the person's own words.
+    name: Mapped[str] = mapped_column(String(100), default="")
+    # SHA-256 of 256 random bits. The value itself is shown once and never stored.
+    secret_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    # Null only for tokens that were made before every token had to end.
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class Connection(Base):
+    """A service that BugPilot uses with a key of the operator: the AI model, GitHub, Qdrant."""
+    __tablename__ = "connections"
+    name: Mapped[str] = mapped_column(String(20), primary_key=True)
+    options: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Encrypted with SESSION_STATE_ENCRYPTION_KEY, which is not in the database.
+    secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The last characters, so that people recognise the key.
+    hint: Mapped[str] = mapped_column(String(8), default="")
+    updated_by: Mapped[str] = mapped_column(String(100), default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
 
 class AuditLog(Base):

@@ -9,7 +9,7 @@ try:
     with Path(".env").open("x", encoding="utf-8") as config:
         session_key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
         config.write(
-            template.replace("API_TOKEN=\n", f"API_TOKEN={secrets.token_urlsafe(32)}\n", 1).replace(
+            template.replace(
                 "SESSION_STATE_ENCRYPTION_KEY=\n",
                 f"SESSION_STATE_ENCRYPTION_KEY={session_key}\n", 1,
             )

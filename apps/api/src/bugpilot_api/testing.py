@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from bugpilot_core import access, environments, fix_prompt, launch, sign_in
+from bugpilot_core import access, accounts, environments, fix_prompt, launch, sign_in
 from bugpilot_core.cases import (
     SPEC,
     AnySpec,
@@ -157,7 +157,8 @@ def people_of(session: Session, project: Project) -> list[str]:
             Membership.workspace_id == project.workspace_id, User.active))
     else:
         names = session.scalars(select(User.name).where(User.id == project.owner_id))
-    return sorted({*names, "operator"})
+    operator = session.scalar(select(User.name).where(User.id == accounts.OPERATOR))
+    return sorted({*names, operator or "operator"})
 
 
 def finding_view(

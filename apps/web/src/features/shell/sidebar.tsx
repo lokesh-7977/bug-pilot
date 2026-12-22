@@ -18,6 +18,7 @@ import {
   Plug,
   Plus,
   Settings,
+  UserRound,
 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -222,8 +223,8 @@ function AccountMenu() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate">{me?.name}</span>
-          <span className="block text-xs text-rail-ink-2">
-            {me?.operator ? "Operator" : "User"}
+          <span className="block truncate text-xs text-rail-ink-2">
+            {me?.email ?? "Account"}
           </span>
         </span>
         <ChevronsUpDown className="size-4 text-rail-ink-2" aria-hidden />
@@ -257,6 +258,12 @@ function AccountMenu() {
             ))}
           </DropdownMenu.RadioGroup>
           <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
+          <DropdownMenu.Item className={menuItem} asChild>
+            <Link to="/settings" search={{ tab: "account" }}>
+              <UserRound className="size-4" aria-hidden />
+              Your account
+            </Link>
+          </DropdownMenu.Item>
           <DropdownMenu.Item className={menuItem} onSelect={handleSignOut}>
             <LogOut className="size-4" aria-hidden />
             Sign out

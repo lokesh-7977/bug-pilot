@@ -75,7 +75,14 @@ const ACTIONS: Record<string, string> = {
   ),
   "user.sign_in": "Signed in",
   "user.create": "Added a person",
-  "user.replace_token": "Replaced an access token",
+  "user.set_up": "Created the operator's account",
+  "user.sign_out": "Signed out",
+  "user.update": "Changed their name or email address",
+  "user.change_password": "Changed their password",
+  "user.set_password": "Chose a password with a link",
+  "user.password_link": "Made a link to choose a password",
+  "user.create_token": "Created a token for a tool",
+  "user.delete_token": "Deleted a token for a tool",
   "user.deactivate": "Turned off a person's access",
 };
 

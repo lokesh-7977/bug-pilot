@@ -695,43 +695,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Me */
-        get: operations["me_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/sign-in": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign In
-         * @description Check an access token and record that it was used to sign in.
-         */
-        post: operations["sign_in_sign_in_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/metrics/summary": {
         parameters: {
             query?: never;
@@ -749,6 +712,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Setup State
+         * @description The dashboard asks this first, to know whether the operator has an account yet.
+         */
+        get: operations["setup_state_setup_get"];
+        put?: never;
+        /**
+         * Set Up
+         * @description Make the account of the operator. This works once, and only in a local installation.
+         */
+        post: operations["set_up_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign In */
+        post: operations["sign_in_sign_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose Password
+         * @description Set the password with a one-time link, for a new account or after forgetting it.
+         */
+        post: operations["choose_password_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Me */
+        patch: operations["update_me_me_patch"];
+        trace?: never;
+    };
+    "/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign Out */
+        post: operations["sign_out_sign_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Password
+         * @description Everybody else who is signed in to this account has to sign in again.
+         */
+        post: operations["change_password_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tool Tokens */
+        get: operations["tool_tokens_me_tokens_get"];
+        put?: never;
+        /**
+         * Create Tool Token
+         * @description For the command line, CI and coding agents, which cannot type a password.
+         */
+        post: operations["create_tool_token_me_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Tool Token */
+        delete: operations["delete_tool_token_me_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -761,7 +878,7 @@ export interface paths {
         put?: never;
         /**
          * Create User
-         * @description Return the new token once. Only its hash is stored, so it cannot be shown again.
+         * @description Add a person. They choose their password with the link, so nobody else ever knows it.
          */
         post: operations["create_user_users_post"];
         delete?: never;
@@ -770,7 +887,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/users/{user_id}/token": {
+    "/users/{user_id}/password-link": {
         parameters: {
             query?: never;
             header?: never;
@@ -780,10 +897,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Replace Token
-         * @description Issue a new token. The previous one stops working immediately.
+         * Renew Link
+         * @description A new link for somebody who forgot the password. The old password works until it is used.
          */
-        post: operations["replace_token_users__user_id__token_post"];
+        post: operations["renew_link_users__user_id__password_link_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -802,7 +919,7 @@ export interface paths {
         post?: never;
         /**
          * Deactivate User
-         * @description Revoke access immediately. Projects and run history are kept.
+         * @description Takes effect with the next request. Projects and run history are kept.
          */
         delete: operations["deactivate_user_users__user_id__delete"];
         options?: never;
@@ -2127,6 +2244,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Address */
+        Address: {
+            /** Email */
+            email: string;
+        };
         /** AiCheck */
         AiCheck: {
             /** Works */
@@ -4056,6 +4178,16 @@ export interface components {
              * @default
              */
             name: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Password
+             * @default
+             */
+            password: string;
         };
         /** Joined */
         Joined: {
@@ -4070,8 +4202,6 @@ export interface components {
             role: "viewer" | "developer" | "qa" | "administrator" | "owner";
             /** Token */
             token: string | null;
-            /** Token Expires At */
-            token_expires_at: string | null;
         };
         /** JourneyReport */
         JourneyReport: {
@@ -4211,6 +4341,13 @@ export interface components {
             /** Key */
             key: string;
         };
+        /** LinkInput */
+        LinkInput: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
+        };
         /** LinkedTest */
         LinkedTest: {
             /** Id */
@@ -4317,6 +4454,8 @@ export interface components {
             id: string | null;
             /** Name */
             name: string;
+            /** Email */
+            email: string | null;
             /** Operator */
             operator: boolean;
         };
@@ -4452,6 +4591,15 @@ export interface components {
             /** Versions */
             versions: string[];
         };
+        /** NewAccount */
+        NewAccount: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Password */
+            password: string;
+        };
         /** NewInvitation */
         NewInvitation: {
             /** Id */
@@ -4475,6 +4623,22 @@ export interface components {
             created_at: string;
             /** Code */
             code: string;
+        };
+        /** NewToolToken */
+        NewToolToken: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Token */
+            token: string;
         };
         /** Outcome */
         Outcome: {
@@ -4619,6 +4783,41 @@ export interface components {
             /** Slowest */
             slowest: components["schemas"]["SlowRequest"][];
         };
+        /** PasswordChange */
+        PasswordChange: {
+            /** Current */
+            current: string;
+            /** Password */
+            password: string;
+        };
+        /** PasswordLink */
+        PasswordLink: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** PasswordSignIn */
+        PasswordSignIn: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /** PersonInput */
+        PersonInput: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+        };
         /**
          * Place
          * @description Where a part is known from.
@@ -4676,6 +4875,15 @@ export interface components {
             facts: components["schemas"]["FactView"][];
             /** Sources */
             sources: components["schemas"]["SourceView"][];
+        };
+        /** ProfileInput */
+        ProfileInput: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Password */
+            password: string;
         };
         /** ProjectInput */
         ProjectInput: {
@@ -5430,6 +5638,11 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SetupState */
+        SetupState: {
+            /** Needed */
+            needed: boolean;
+        };
         /**
          * Share
          * @description Counts with their real total. No total means that nothing is known, not that all is well.
@@ -5448,6 +5661,20 @@ export interface components {
         SignInInput: {
             /** Hands */
             hands: (components["schemas"]["Click"] | components["schemas"]["Scroll"] | components["schemas"]["Text"] | components["schemas"]["Key"] | components["schemas"]["Finish"])[];
+        };
+        /**
+         * SignedIn
+         * @description The dashboard's server keeps the token in an encrypted cookie. Page code never gets it.
+         */
+        SignedIn: {
+            /** Token */
+            token: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            me: components["schemas"]["MeView"];
         };
         /** SlowRequest */
         SlowRequest: {
@@ -5726,8 +5953,24 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** TokenInput */
-        TokenInput: {
+        /** ToolToken */
+        ToolToken: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at: string | null;
+        };
+        /** ToolTokenInput */
+        ToolTokenInput: {
+            /** Name */
+            name: string;
             /**
              * Expires In Days
              * @default 90
@@ -5759,26 +6002,18 @@ export interface components {
             /** Error */
             error: string;
         };
-        /** UserInput */
-        UserInput: {
-            /**
-             * Expires In Days
-             * @default 90
-             */
-            expires_in_days: number;
-            /** Name */
-            name: string;
-        };
         /** UserView */
         UserView: {
             /** Id */
             id: string;
             /** Name */
             name: string;
+            /** Email */
+            email: string | null;
             /** Active */
             active: boolean;
-            /** Token Expires At */
-            token_expires_at: string | null;
+            /** Has Password */
+            has_password: boolean;
             /**
              * Created At
              * Format: date-time
@@ -7368,6 +7603,145 @@ export interface operations {
             };
         };
     };
+    metrics_summary_metrics_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsSummary"];
+                };
+            };
+        };
+    };
+    setup_state_setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupState"];
+                };
+            };
+        };
+    };
+    set_up_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccount"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_in_sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordSignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_password_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     me_me_get: {
         parameters: {
             query?: never;
@@ -7388,14 +7762,18 @@ export interface operations {
             };
         };
     };
-    sign_in_sign_in_post: {
+    update_me_me_patch: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileInput"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -7406,9 +7784,18 @@ export interface operations {
                     "application/json": components["schemas"]["MeView"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
-    metrics_summary_metrics_summary_get: {
+    sign_out_sign_out_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7423,7 +7810,124 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MetricsSummary"];
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    change_password_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tool_tokens_me_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolToken"][];
+                };
+            };
+        };
+    };
+    create_tool_token_me_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolTokenInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewToolToken"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tool_token_me_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7457,7 +7961,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserInput"];
+                "application/json": components["schemas"]["PersonInput"];
             };
         };
         responses: {
@@ -7467,7 +7971,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PasswordLink"];
                 };
             };
             /** @description Validation Error */
@@ -7481,7 +7985,7 @@ export interface operations {
             };
         };
     };
-    replace_token_users__user_id__token_post: {
+    renew_link_users__user_id__password_link_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7490,9 +7994,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["TokenInput"];
+                "application/json": components["schemas"]["Address"] | null;
             };
         };
         responses: {
@@ -7502,7 +8006,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PasswordLink"];
                 };
             };
             /** @description Validation Error */

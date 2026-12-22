@@ -11,7 +11,7 @@ Import an array of CaseInput objects with bugpilot import-tests PROJECT FILE. Ea
 The API listens on `http://127.0.0.1:8000`. The dashboard, the command line and the MCP server all use it, and it alone decides who may do what.
 
 - **Interactive reference:** `http://127.0.0.1:8000/docs`. The same description is in `apps/web/generated/openapi.json`; refresh it with `pnpm contracts`.
-- **Sign in:** send `Authorization: Bearer <token>`. `/health`, `/ready` and `/join` need no token.
+- **Sign in:** send `Authorization: Bearer <token>`. Make the token in the dashboard under Settings, Account. `/health`, `/ready`, `/setup`, `/sign-in`, `/password` and `/join` need none. A token cannot change accounts; a person has to sign in for that.
 - **Errors:** `{"detail": ...}` with 401 for a missing or wrong token, 403 for a role that may not do this, 404 for anything you cannot see, 409 for a conflict with the current state, 422 for wrong input, and 429 above the request limit.
 - **Long work:** starting a run answers with its id at once. Poll `GET /runs/{run_id}/summary`, or read `GET /runs/{run_id}/events` as server-sent events. `Last-Event-ID` continues after the last one received.
 
@@ -164,26 +164,35 @@ A notification is a JSON `POST`. When the channel has a secret, it is signed wit
 
 ### People
 
-| Method | Path                                                     | Purpose             |
-| ------ | -------------------------------------------------------- | ------------------- |
-| GET    | `/me`                                                    | Me                  |
-| POST   | `/sign-in`                                               | Sign in             |
-| GET    | `/users`                                                 | Users               |
-| POST   | `/users`                                                 | Create user         |
-| POST   | `/users/{user_id}/token`                                 | Replace token       |
-| DELETE | `/users/{user_id}`                                       | Deactivate user     |
-| GET    | `/workspaces`                                            | Workspaces          |
-| POST   | `/workspaces`                                            | Create workspace    |
-| PATCH  | `/workspaces/{workspace_id}`                             | Update workspace    |
-| DELETE | `/workspaces/{workspace_id}`                             | Delete workspace    |
-| GET    | `/workspaces/{workspace_id}/members`                     | Members             |
-| PATCH  | `/workspaces/{workspace_id}/members/{user_id}`           | Update member       |
-| DELETE | `/workspaces/{workspace_id}/members/{user_id}`           | Remove member       |
-| GET    | `/workspaces/{workspace_id}/invitations`                 | Invitations         |
-| POST   | `/workspaces/{workspace_id}/invitations`                 | Invite              |
-| DELETE | `/workspaces/{workspace_id}/invitations/{invitation_id}` | Withdraw invitation |
-| POST   | `/join`                                                  | Join                |
-| GET    | `/audit-log`                                             | Audit log           |
+| Method | Path                                                     | Purpose                         |
+| ------ | -------------------------------------------------------- | ------------------------------- |
+| GET    | `/setup`                                                 | Is there an operator yet        |
+| POST   | `/setup`                                                 | Create the operator, once       |
+| POST   | `/sign-in`                                               | Sign in with email and password |
+| POST   | `/sign-out`                                              | End this session                |
+| POST   | `/password`                                              | Choose a password with a link   |
+| GET    | `/me`                                                    | Me                              |
+| PATCH  | `/me`                                                    | Change name or email            |
+| POST   | `/me/password`                                           | Change password                 |
+| GET    | `/me/tokens`                                             | Access tokens                   |
+| POST   | `/me/tokens`                                             | Make an access token            |
+| DELETE | `/me/tokens/{token_id}`                                  | Revoke an access token          |
+| GET    | `/users`                                                 | Users                           |
+| POST   | `/users`                                                 | Add a person                    |
+| POST   | `/users/{user_id}/password-link`                         | New password link               |
+| DELETE | `/users/{user_id}`                                       | Deactivate user                 |
+| GET    | `/workspaces`                                            | Workspaces                      |
+| POST   | `/workspaces`                                            | Create workspace                |
+| PATCH  | `/workspaces/{workspace_id}`                             | Update workspace                |
+| DELETE | `/workspaces/{workspace_id}`                             | Delete workspace                |
+| GET    | `/workspaces/{workspace_id}/members`                     | Members                         |
+| PATCH  | `/workspaces/{workspace_id}/members/{user_id}`           | Update member                   |
+| DELETE | `/workspaces/{workspace_id}/members/{user_id}`           | Remove member                   |
+| GET    | `/workspaces/{workspace_id}/invitations`                 | Invitations                     |
+| POST   | `/workspaces/{workspace_id}/invitations`                 | Invite                          |
+| DELETE | `/workspaces/{workspace_id}/invitations/{invitation_id}` | Withdraw invitation             |
+| POST   | `/join`                                                  | Join                            |
+| GET    | `/audit-log`                                             | Audit log                       |
 
 ### System
 

@@ -32,9 +32,29 @@ RunStatus = Literal[
 
 
 class MeView(StrictModel):
+    # Null for the operator, who belongs to no workspace and may open all of them.
     id: str | None
     name: str
+    email: str | None
     operator: bool
+
+
+class SetupState(StrictModel):
+    needed: bool
+
+
+class SignedIn(StrictModel):
+    """The dashboard's server keeps the token in an encrypted cookie. Page code never gets it."""
+    token: str
+    expires_at: datetime
+    me: MeView
+
+
+class ToolToken(StrictModel):
+    id: str
+    name: str
+    created_at: datetime
+    expires_at: datetime | None
 
 
 class Capabilities(StrictModel):
@@ -137,8 +157,10 @@ class KnowledgeMatches(StrictModel):
 class UserView(StrictModel):
     id: str
     name: str
+    email: str | None
     active: bool
-    token_expires_at: datetime | None
+    # False until the person opened the link to choose one.
+    has_password: bool
     created_at: datetime
 
 

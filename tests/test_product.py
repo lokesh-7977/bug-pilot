@@ -16,6 +16,7 @@ from bugpilot_core.database import (
 )
 from bugpilot_core.limits import Limit, differences, read_limit
 from bugpilot_core.product import Known, derive, entity_name, singular
+from conftest import add_operator
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -129,9 +130,10 @@ def test_open_questions_are_not_answered_by_guessing():
 def client(database_url, monkeypatch):
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    add_operator(store)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "settings", Settings(
-        api_token="x" * 32, trusted_local_mode=True, allowed_origins=SITE))
+        trusted_local_mode=True, allowed_origins=SITE))
     with store.session.begin() as session:
         session.add(Project(id="p", name="Shop", url=SITE))
         session.add(Project(id="other", name="Other", url=SITE))

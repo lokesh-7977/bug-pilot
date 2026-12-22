@@ -1,18 +1,16 @@
 import asyncio
 import base64
-import hashlib
 import json
-import secrets
 import time
 from collections import Counter
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from decimal import Decimal
 from threading import Lock
 from typing import Annotated, Any, Literal, cast
 
-from bugpilot_core import access
+from bugpilot_core import access, accounts
 from bugpilot_core.approvals import decide, proposal
 from bugpilot_core.config import Settings
 from bugpilot_core.contracts import (
@@ -74,8 +72,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import Field, field_validator
 from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ApiException
-from sqlalchemy import Select, and_, func, or_, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import Select, and_, func, select
 from sqlalchemy.orm import Session
 
 from bugpilot_api.views import (
@@ -88,7 +85,6 @@ from bugpilot_api.views import (
     KnowledgeMatches,
     KnowledgeSource,
     MetricsSummary,
-    MeView,
     ReviewedFinding,
     RunReport,
     RunStatus,
@@ -96,7 +92,6 @@ from bugpilot_api.views import (
     SavedSession,
     ScenarioResult,
     SystemStatus,
-    UserView,
 )
 
 settings = Settings()
@@ -138,14 +133,6 @@ class SessionInput(StrictModel):
         return value
 
 
-class TokenInput(StrictModel):
-    expires_in_days: int = Field(default=90, ge=1, le=365)
-
-
-class UserInput(TokenInput):
-    name: str = Field(min_length=1, max_length=100)
-
-
 class ProjectUpdate(StrictModel):
     name: str = Field(min_length=1, max_length=100)
 
@@ -156,9 +143,14 @@ class ProjectMove(StrictModel):
 
 @dataclass(frozen=True)
 class Principal:
-    """The operator (API_TOKEN) sees everything; others their own and their workspaces' projects."""
+    """The operator sees everything; others their own and their workspaces' projects."""
+    # Null for the operator.
     id: str | None
     name: str
+    # The account, also for the operator, and what they came in with.
+    account: str
+    credential: str
+    kind: str
     # What the requested function needs. Checked together with the role in the project.
     need: access.Permission = "view"
 
@@ -168,7 +160,7 @@ class Principal:
 
     @property
     def actor(self) -> str:
-        return self.id or "operator"
+        return self.account
 
 
 class RateLimiter:
@@ -195,34 +187,22 @@ def limited(principal: Principal) -> Principal:
     return principal
 
 
-def token_hash(token: str) -> str:
-    # Tokens carry 256 random bits, so a fast unsalted hash is sufficient.
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
 def authorize(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> Principal:
     function = request.scope.get("endpoint")
     need = access.needed(getattr(function, "__name__", ""), request.method)
-    if len(settings.api_token) < 32:
-        raise HTTPException(503, "Configure an API_TOKEN with at least 32 characters")
     if credentials is None:
         raise HTTPException(401, "Unauthorized")
-    supplied = credentials.credentials
-    if secrets.compare_digest(supplied.encode("utf-8"), settings.api_token.encode("utf-8")):
-        return limited(Principal(id=None, name="operator", need=need))
     with store.session() as session:
-        user = session.scalar(
-            select(User).where(
-                User.token_hash == token_hash(supplied), User.active,
-                or_(User.token_expires_at.is_(None), User.token_expires_at > datetime.now(UTC)),
-            )
-        )
-    if user is None:
+        found = accounts.holder(session, credentials.credentials, "session", "tool")
+    if found is None:
         raise HTTPException(401, "Unauthorized")
-    return limited(Principal(id=user.id, name=user.name, need=need))
+    user, credential = found
+    return limited(Principal(
+        id=None if user.id == accounts.OPERATOR else user.id, name=user.name, account=user.id,
+        credential=credential.id, kind=credential.kind, need=need))
 
 
 def authorize_operator(who: Annotated[Principal, Depends(authorize)]) -> Principal:
@@ -1032,79 +1012,13 @@ def artifact(run_id: str, name: str, who: Auth):
     return FileResponse(path, filename=name, headers={"X-Content-Type-Options": "nosniff"})
 
 
-@app.get("/me", response_model=MeView)
-def me(who: Auth):
-    return {"id": who.id, "name": who.name, "operator": who.operator}
-
-
-@app.post("/sign-in", response_model=MeView)
-def sign_in(who: Auth):
-    """Check an access token and record that it was used to sign in."""
-    store.audit(who.actor, "user.sign_in", who.actor)
-    return {"id": who.id, "name": who.name, "operator": who.operator}
-
-
 @app.get("/metrics/summary", response_model=MetricsSummary)
 def metrics_summary(who: Auth):
     return summarize(store, who.id)
 
 
-@app.get("/users", response_model=list[UserView])
-def users(_: Operator):
-    with store.session() as session:
-        return [{"id": user.id, "name": user.name, "active": user.active,
-                 "token_expires_at": user.token_expires_at,
-                 "created_at": user.created_at.isoformat()}
-                for user in session.scalars(select(User).order_by(User.created_at))]
-
-
-def new_token(body: TokenInput) -> tuple[str, datetime]:
-    expires_at = datetime.now(UTC) + timedelta(days=body.expires_in_days)
-    return "bp_" + secrets.token_urlsafe(32), expires_at
-
-
-@app.post("/users", status_code=201)
-def create_user(body: UserInput, who: Operator):
-    """Return the new token once. Only its hash is stored, so it cannot be shown again."""
-    token, expires_at = new_token(body)
-    try:
-        with store.session.begin() as session:
-            user = User(name=body.name, token_hash=token_hash(token), token_expires_at=expires_at)
-            session.add(user)
-            session.flush()
-            user_id = user.id
-    except IntegrityError as exc:
-        raise HTTPException(409, "A user with this name already exists") from exc
-    store.audit(who.actor, "user.create", user_id)
-    return {"id": user_id, "name": body.name, "token": token, "token_expires_at": expires_at}
-
-
-@app.post("/users/{user_id}/token")
-def replace_token(user_id: str, body: TokenInput, who: Operator):
-    """Issue a new token. The previous one stops working immediately."""
-    token, expires_at = new_token(body)
-    with store.session.begin() as session:
-        user = session.get(User, user_id)
-        if user is None or not user.active:
-            raise HTTPException(404, "Active user not found")
-        user.token_hash, user.token_expires_at = token_hash(token), expires_at
-    store.audit(who.actor, "user.replace_token", user_id)
-    return {"id": user_id, "token": token, "token_expires_at": expires_at}
-
-
-@app.delete("/users/{user_id}")
-def deactivate_user(user_id: str, who: Operator):
-    """Revoke access immediately. Projects and run history are kept."""
-    with store.session.begin() as session:
-        user = session.get(User, user_id)
-        if user is None:
-            raise HTTPException(404, "User not found")
-        user.active = False
-    store.audit(who.actor, "user.deactivate", user_id)
-    return {"status": "deactivated"}
-
-
 # Last, because these routes use the definitions above.
+from bugpilot_api.accounts import router as accounts_router  # noqa: E402
 from bugpilot_api.automation import router as automation_router  # noqa: E402
 from bugpilot_api.fixing import router as fixing_router  # noqa: E402
 from bugpilot_api.navigation_routes import router as navigation_router  # noqa: E402
@@ -1114,6 +1028,7 @@ from bugpilot_api.understanding import router as understanding_router  # noqa: E
 from bugpilot_api.workflow_routes import router as workflow_router  # noqa: E402
 from bugpilot_api.workspaces import router as workspaces_router  # noqa: E402
 
+app.include_router(accounts_router)
 app.include_router(testing_router)
 app.include_router(automation_router)
 app.include_router(understanding_router)

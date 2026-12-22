@@ -29,6 +29,7 @@ from bugpilot_core.retention import purge_artifacts
 from bugpilot_core.saved_tests import run_saved_tests
 from bugpilot_core.sessions import list_storage_states, load_storage_state, state_cipher
 from bugpilot_core.sign_in import HANDS, SignIn, forget, put
+from conftest import add_operator
 from cryptography.fernet import Fernet
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -785,17 +786,18 @@ def test_api_for_hooks_inputs_and_again(tmp_path, monkeypatch, database_url):
 
     settings = Settings(
         trusted_local_mode=True, allowed_origins="http://localhost:9", database_url=database_url,
-        api_token="operator-token-" + "x" * 32, artifact_dir=tmp_path / "artifacts",
+        artifact_dir=tmp_path / "artifacts",
         allow_model_calls=False,
         session_state_encryption_key=Fernet.generate_key().decode(),
     )
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    token = add_operator(store)
     monkeypatch.setattr(main, "settings", settings)
     monkeypatch.setattr(main, "store", store)
     for module in (main, routes):
         monkeypatch.setattr(module, "publish_pending", lambda *_: 0)
-    client = TestClient(main.app, headers={"Authorization": "Bearer " + settings.api_token})
+    client = TestClient(main.app, headers={"Authorization": "Bearer " + token})
     added = client.post("/projects", json={"name": "A", "url": "http://localhost:9"})
     assert added.status_code == 201, added.text
     project = added.json()["id"]

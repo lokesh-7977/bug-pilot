@@ -19,6 +19,7 @@ from bugpilot_core.database import Base, Channel, Delivery, Execution, Run, Sche
 from bugpilot_core.lifecycle import claim, finish
 from bugpilot_core.notifications import MAX_ATTEMPTS, deliver
 from bugpilot_core.schedules import ScheduleInput, next_time, run_due
+from conftest import add_operator
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -57,9 +58,10 @@ def receiver():
 def api(tmp_path, database_url, monkeypatch):
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    add_operator(store, TOKEN)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "settings", Settings(
-        api_token=TOKEN, trusted_local_mode=True, allowed_origins="*", artifact_dir=tmp_path,
+        trusted_local_mode=True, allowed_origins="*", artifact_dir=tmp_path,
         session_state_encryption_key=Fernet.generate_key().decode(),
         web_origin="https://bugpilot.example"))
     monkeypatch.setattr(main.queue, "send_task", lambda *a, **kw: None)

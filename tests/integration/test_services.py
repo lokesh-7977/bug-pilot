@@ -17,6 +17,7 @@ from bugpilot_core.database import Run, Store
 from bugpilot_worker import main as worker
 from bugpilot_worker.checkpoints import ThreadedSaver
 from celery.contrib.testing.worker import start_worker
+from conftest import add_operator
 from fastapi.testclient import TestClient
 
 pytestmark = [
@@ -45,7 +46,6 @@ def test_real_queue_worker_checkpoints_and_sse(fixture_server, tmp_path, monkeyp
     settings = Settings(
         database_url=database_url,
         redis_url=redis_url,
-        api_token="t" * 40,
         gemini_api_key="test-fixture-only",
         allow_model_calls=True,
         gemini_max_token_rate="3",
@@ -58,6 +58,7 @@ def test_real_queue_worker_checkpoints_and_sse(fixture_server, tmp_path, monkeyp
 
     with ThreadedSaver.from_conn_string(dsn) as saver:
         saver.setup()
+    token = add_operator(store, uuid4().hex)
 
     async def fixture_agent(*args, **kwargs):
         return await run_agent(*args, **kwargs, planner=FixturePlanner())
@@ -79,7 +80,7 @@ def test_real_queue_worker_checkpoints_and_sse(fixture_server, tmp_path, monkeyp
             shutdown_timeout=30,
         ):
             with TestClient(api.app) as client:
-                client.headers["Authorization"] = "Bearer " + settings.api_token
+                client.headers["Authorization"] = "Bearer " + token
                 project = client.post(
                     "/projects", json={"name": "Service integration", "url": fixture_server}
                 ).json()

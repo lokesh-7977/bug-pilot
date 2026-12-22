@@ -2,7 +2,7 @@
 
 ## Local P0 acceptance
 
-Set PLAYWRIGHT_BROWSERS_PATH to the installed browser directory. From the workspace root run the following with the local API and dashboard up. The dashboard check signs into the loopback server using existing local settings, restricts browser traffic to the dashboard, selects Demo by name and URL, and copies one existing finding prompt. Copying can record a prompt version. The employee benchmark starts its own disposable server.
+Set PLAYWRIGHT_BROWSERS_PATH to the installed browser directory. From the workspace root run the following with the local API and dashboard up. The dashboard check signs in with BUGPILOT_EMAIL and BUGPILOT_PASSWORD, or asks for them, restricts browser traffic to the dashboard, selects Demo by name and URL, and copies one existing finding prompt. BUGPILOT_WEB_URL and BUGPILOT_API_URL choose another local installation. Copying can record a prompt version. The employee benchmark starts its own disposable server.
 
 ```sh
 python infrastructure/scripts/check_demo_dashboard.py

@@ -19,7 +19,7 @@ export function apiOrigin() {
   return process.env.BUGPILOT_API_URL || "http://127.0.0.1:8000";
 }
 
-/** For joining, the only request that people without an account may send. */
+/** For signing in, setting up and joining: requests of people who are not signed in yet. */
 export const ANONYMOUS = Symbol("anonymous");
 
 /** Send one request to the API with the signed-in person's token. Streams pass through unbuffered. */

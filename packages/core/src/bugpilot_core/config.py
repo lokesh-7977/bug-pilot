@@ -24,7 +24,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     database_url: str = "postgresql+psycopg://bugpilot:bugpilot@127.0.0.1:5432/bugpilot"
     redis_url: str = "redis://127.0.0.1:6379/0"
-    api_token: str = ""
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     # The AI model. Empty means Gemini with the GEMINI_ settings above.

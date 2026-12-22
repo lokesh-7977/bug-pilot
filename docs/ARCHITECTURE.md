@@ -6,7 +6,7 @@ Migrations 013–017 are applied locally. See LANGGRAPH_WORKFLOWS.md for executi
 
 ```mermaid
 flowchart LR
-  Web[TanStack Start dashboard] -->|Bearer token / OpenAPI| API[FastAPI]
+  Web[TanStack Start dashboard] -->|Session / OpenAPI| API[FastAPI]
   API -->|queued run| DB[(PostgreSQL)]
   API --> Redis[(Redis)]
   API -->|chunk + embed| Qdrant[(Qdrant vectors)]
@@ -19,7 +19,7 @@ flowchart LR
   Graph -->|project-filtered retrieval| Qdrant
   Graph --> Artifacts[Protected local artifacts]
   DB -->|resumable SSE cursor| Web
-  CLI[Command line and MCP server] -->|Bearer token| API
+  CLI[Command line and MCP server] -->|Access token| API
   Dispatcher -->|schedules, webhooks, retries| DB
   Worker --> Tests[Saved tests: browser and API]
   Tests --> Browser
@@ -43,7 +43,7 @@ All of them share the queue, the browser runtime, the budget meter, the events a
 | Knowledge  | `requirements`, `source_code`, `openapi`, `app_map`, `plan` (drafts), `knowledge` (vectors)                                                          |
 | Findings   | `findings`, `finding_store` (one record across runs), `regression`, `quality` (gate)                                                                 |
 | Automation | `launch` (the only way to start a run), `schedules`, `notifications`, `lifecycle`                                                                    |
-| People     | `access` (roles and limits), `approvals`, `deletion`, `retention`                                                                                    |
+| People     | `accounts` (passwords, tokens), `access` (roles and limits), `approvals`, `deletion`, `retention`                                                    |
 | Safety     | `egress` (proxy), `security`, `budget`, `sessions`                                                                                                   |
 
 ## AI providers
@@ -122,7 +122,7 @@ A verified validation finding gets a generated Playwright test compiled from the
 
 SQLAlchemy persists projects, runs, ordered events, and dispatch records. Alembic owns schema changes. The API writes a dispatch record in the same transaction as a run; a separate dispatcher retries broker publication with backoff. Workers claim runs using generation fencing and renew expiring leases. The worker uses PostgreSQL LangGraph checkpoints. Completed and partial reports are stored on the run; SSE replays events by ID. Crash recovery does **not** replay uncertain browser side effects automatically: an expired worker lease marks the run interrupted for operator review.
 
-The operator authenticates with a high-entropy bearer token from the server environment. Additional users have their own tokens and see only their own projects and runs; see [SECURITY.md](../SECURITY.md) for what this does and does not isolate. Provider keys stay in the server environment. The dashboard server keeps each token in an encrypted cookie that page code cannot read; see [FRONTEND.md](FRONTEND.md).
+People sign in with email and password (`accounts.py`). A session is a random bearer token that the dashboard server keeps for the browser. Everybody except the operator sees only their own projects and runs; see [SECURITY.md](../SECURITY.md) for what this does and does not isolate. Provider keys stay in the server environment. The dashboard server keeps each token in an encrypted cookie that page code cannot read; see [FRONTEND.md](FRONTEND.md).
 
 Official API references checked before implementation:
 

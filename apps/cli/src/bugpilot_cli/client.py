@@ -27,7 +27,7 @@ class Client:
         # Only from the environment: arguments stay in the shell history and in process lists.
         token = token or os.environ.get("BUGPILOT_TOKEN", "")
         if not token:
-            raise Problem("Set BUGPILOT_TOKEN to your access token")
+            raise Problem("Set BUGPILOT_TOKEN to an access token, which you make in the dashboard under Settings")
         self.http = httpx.Client(
             base_url=self.url, timeout=60, transport=transport,
             headers={"Authorization": f"Bearer {token}", "User-Agent": "bugpilot-cli"})

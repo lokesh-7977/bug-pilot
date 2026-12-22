@@ -13,6 +13,7 @@ from bugpilot_core.database import (
 )
 from bugpilot_core.security import hide_secrets
 from bugpilot_core.workflow_store import record
+from conftest import add_operator
 from fastapi.testclient import TestClient
 
 SITE = "http://localhost:3001"
@@ -37,9 +38,10 @@ def defect(number: int, **more) -> dict:
 def client(database_url, monkeypatch):
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    add_operator(store)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "settings", Settings(
-        api_token="x" * 32, trusted_local_mode=True, allowed_origins=SITE))
+        trusted_local_mode=True, allowed_origins=SITE))
     monkeypatch.setattr(main.queue, "send_task", lambda *a, **kw: None)
     with store.session.begin() as session:
         session.add(Project(id="p", name="People", url=SITE))
@@ -121,7 +123,7 @@ def test_only_a_passing_test_resolves_a_finding_that_can_be_repeated(client):
     path = f"/findings/{finding}"
     assert client.get(path).json()["stage"] == "open"
     assert client.patch(path, json={"assignee": "nobody we know"}).status_code == 422
-    assert client.patch(path, json={"assignee": "operator"}).json()["stage"] == "assigned"
+    assert client.patch(path, json={"assignee": "Olivia"}).json()["stage"] == "assigned"
     assert client.patch(path, json={"stage": "in_progress"}).json()["stage"] == "in_progress"
     refused = client.patch(path, json={"status": "resolved"})
     assert refused.status_code == 409 and "its test passes" in refused.json()["detail"]

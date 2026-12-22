@@ -3,7 +3,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from bugpilot_core import access
+from bugpilot_core import access, accounts
 from bugpilot_core.access import Role
 from bugpilot_core.contracts import StrictModel
 from bugpilot_core.database import (
@@ -23,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from bugpilot_api import main as api
+from bugpilot_api.accounts import new_member
 from bugpilot_api.main import Auth
 
 router = APIRouter()
@@ -88,15 +89,16 @@ class JoinInput(StrictModel):
     code: str = Field(min_length=20, max_length=100)
     # Needed when the person has no account yet.
     name: str = Field(default="", max_length=100)
+    email: str = Field(default="", max_length=254)
+    password: str = Field(default="", max_length=accounts.LONGEST_PASSWORD)
 
 
 class Joined(StrictModel):
     workspace_id: str
     workspace_name: str
     role: Role
-    # A new account gets its access token here, once.
+    # Signs a new account in at once. Null when the person had an account.
     token: str | None
-    token_expires_at: datetime | None
 
 
 def own_role(session: Session, who: api.Principal, workspace_id: str, manage: bool = True) -> str:
@@ -257,7 +259,7 @@ def invite(workspace_id: str, body: InvitationInput, who: Auth):
             raise HTTPException(403, "Only an owner can invite owners")
         row = Invitation(
             workspace_id=workspace_id, role=body.role, note=body.note.strip(),
-            code_hash=api.token_hash(code), invited_by=who.actor,
+            code_hash=accounts.secret_hash(code), invited_by=who.actor,
             expires_at=datetime.now(UTC) + timedelta(days=body.expires_in_days))
         session.add(row)
         session.flush()
@@ -290,23 +292,17 @@ def join(
     # Codes carry 256 random bits. The limit only keeps the database from being flooded.
     if who is None and not api.limiter.allow("join", 60):
         raise HTTPException(429, "Too many attempts. Wait a minute, then try again")
-    token = expires_at = None
+    token = None
     try:
         with api.store.session.begin() as session:
             row = session.scalar(select(Invitation).where(
-                Invitation.code_hash == api.token_hash(body.code)).with_for_update())
+                Invitation.code_hash == accounts.secret_hash(body.code)).with_for_update())
             if row is None or row.accepted_by or row.expires_at.replace(
                     tzinfo=row.expires_at.tzinfo or UTC) <= datetime.now(UTC):
                 raise HTTPException(404, "This invitation was used, withdrawn or has expired")
             if who is None or who.id is None:
-                if not body.name.strip():
-                    raise HTTPException(422, "Enter your name")
-                token, expires_at = api.new_token(api.TokenInput())
-                user = User(name=body.name.strip(), token_hash=api.token_hash(token),
-                            token_expires_at=expires_at)
-                session.add(user)
-                session.flush()
-                user_id = user.id
+                user_id = new_member(session, body.name, body.email, body.password).id
+                token, _ = accounts.issue(session, user_id, "session", accounts.SESSION_DAYS)
             else:
                 user_id = who.id
             if session.get(Membership, (row.workspace_id, user_id)):
@@ -316,9 +312,9 @@ def join(
             workspace = session.get(Workspace, row.workspace_id)
             assert workspace
             result = {"workspace_id": workspace.id, "workspace_name": workspace.name,
-                      "role": row.role, "token": token, "token_expires_at": expires_at}
+                      "role": row.role, "token": token}
     except IntegrityError as exc:
-        raise HTTPException(409, "Someone else already uses this name") from exc
+        raise HTTPException(409, "Someone already uses this name or email address") from exc
     access.audited.set((None, result["workspace_id"]))
     api.store.audit(user_id, "member.join", result["workspace_id"])
     return result

@@ -6,10 +6,12 @@ from bugpilot_api import main
 from bugpilot_core import access
 from bugpilot_core.config import Settings
 from bugpilot_core.database import AiUsage, Base, Case, Invitation, Run, Store, now
+from conftest import add_operator
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 TOKEN = "x" * 32
+PASSWORD = "a long password"
 SPEC = {"kind": "api", "requests": [
     {"path": "/health", "assertions": [{"type": "status", "value": 200}]}]}
 
@@ -18,9 +20,10 @@ SPEC = {"kind": "api", "requests": [
 def api(tmp_path, database_url, monkeypatch):
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    add_operator(store, TOKEN)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "settings", Settings(
-        _env_file=None, api_token=TOKEN, trusted_local_mode=True, allowed_origins="*",
+        _env_file=None, trusted_local_mode=True, allowed_origins="*",
         artifact_dir=tmp_path, database_url=database_url, allow_model_calls=True, ai_provider="openai",
         ai_model="m", ai_api_key="k", ai_max_token_rate="1", max_authorized_run_cost_usd="1",
         session_state_dir=tmp_path / "sessions"))
@@ -49,11 +52,14 @@ def team(api):
     people = {"operator": boss}
     for role in access.ROLES:
         code = boss("POST", f"/workspaces/{space}/invitations", {"role": role}, 201)["code"]
-        joined = person(api, None)("POST", "/join", {"code": code, "name": role.title()}, 201)
+        joined = person(api, None)("POST", "/join", {
+            "code": code, "name": role.title(), "email": f"{role}@example.com",
+            "password": PASSWORD}, 201)
         people[role] = person(api, joined["token"])
     project = people["owner"]("POST", "/projects", {
         "name": "Shop", "url": "http://localhost:3001", "workspace_id": space}, 201)["id"]
-    stranger = boss("POST", "/users", {"name": "Stranger"}, 201)["token"]
+    link = boss("POST", "/users", {"name": "Stranger", "email": "stranger@example.com"}, 201)["code"]
+    stranger = person(api, None)("POST", "/password", {"code": link, "password": PASSWORD})["token"]
     return people | {"stranger": person(api, stranger)}, space, project
 
 
@@ -72,7 +78,8 @@ def test_every_changing_route_names_the_permission_it_needs():
         "create_project", "create_workspace", "update_workspace", "delete_workspace",
         "update_member", "remove_member", "invite", "withdraw_invitation", "join", "sign_in",
         "decide_approval", "execute_approval", "reconcile_approval", "create_user",
-        "replace_token", "deactivate_user",
+        "renew_link", "deactivate_user", "set_up", "choose_password", "sign_out", "update_me",
+        "change_password", "create_tool_token", "delete_tool_token",
     }
     changing = {
         operation["operationId"] for methods in main.app.openapi()["paths"].values()
@@ -174,18 +181,21 @@ def test_invitations_work_once_and_expire(api, team):
     (listed,) = people["administrator"]("GET", path, expect=200)
     assert listed["note"] == "Kim" and "code" not in listed
     nobody = person(api, None)
+    new = {"email": "new@example.com", "password": PASSWORD}
     nobody("POST", "/join", {"code": code}, 422)
-    nobody("POST", "/join", {"code": code, "name": "Viewer"}, 409)
+    nobody("POST", "/join", {"code": code, "name": "New", **new, "password": "short"}, 422)
+    nobody("POST", "/join", {"code": code, "name": "Viewer", **new}, 409)
+    nobody("POST", "/join", {"code": code, "name": "New", **new, "email": "viewer@example.com"}, 409)
     joined = people["stranger"]("POST", "/join", {"code": code}, 201)
     assert joined["token"] is None and joined["role"] == "qa"
-    nobody("POST", "/join", {"code": code, "name": "Second"}, 404)
+    nobody("POST", "/join", {"code": code, "name": "Second", **new}, 404)
     late = people["owner"]("POST", path, {}, 201)
     with api.store.session.begin() as session:
         session.get(Invitation, late["id"]).expires_at = now() - timedelta(minutes=1)
-    nobody("POST", "/join", {"code": late["code"], "name": "Late"}, 404)
+    nobody("POST", "/join", {"code": late["code"], "name": "Late", **new}, 404)
     gone = people["owner"]("POST", path, {}, 201)
     people["owner"]("DELETE", f"{path}/{gone['id']}", expect=200)
-    nobody("POST", "/join", {"code": gone["code"], "name": "Gone"}, 404)
+    nobody("POST", "/join", {"code": gone["code"], "name": "Gone", **new}, 404)
 
 
 def test_limits_belong_to_the_workspace(api, team):
@@ -211,7 +221,7 @@ def test_limits_belong_to_the_workspace(api, team):
 def test_audit_log_is_searchable_and_separate(api, team):
     people, space, project = team
     people["qa"]("POST", f"/projects/{project}/tests", {"title": "Up", "spec": SPEC}, 201)
-    people["qa"]("POST", "/sign-in", expect=200)
+    person(api, None)("POST", "/sign-in", {"email": "QA@example.com ", "password": PASSWORD}, 200)
     other = people["stranger"]("POST", "/projects", {"name": "Own", "url": "http://localhost:1"}, 201)
     rows = people["administrator"]("GET", f"/audit-log?workspace_id={space}", expect=200)
     assert {row["action"] for row in rows} >= {"project.create", "test.create", "member.join"}

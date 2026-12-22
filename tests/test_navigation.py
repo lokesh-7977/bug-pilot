@@ -10,6 +10,7 @@ from bugpilot_core.database import Base, Project, Run, Store, WorkflowRecord
 from bugpilot_core.navigation import START, NavigationMemory, Scope, place_from, route_of
 from bugpilot_core.workflow_store import record
 from bugpilot_evals.apps import Staff
+from conftest import add_operator
 from fastapi.testclient import TestClient
 
 SITE = "http://shop.test"
@@ -162,9 +163,10 @@ async def test_a_run_reports_every_step(tmp_path):
 def test_memory_is_stored_per_role_and_can_be_forgotten(database_url, monkeypatch):
     store = Store(database_url)
     Base.metadata.create_all(store.engine)
+    add_operator(store)
     monkeypatch.setattr(main, "store", store)
     monkeypatch.setattr(main, "settings", Settings(
-        api_token="x" * 32, trusted_local_mode=True, allowed_origins=SITE))
+        trusted_local_mode=True, allowed_origins=SITE))
     with store.session.begin() as session:
         session.add(Project(id="p", name="Shop", url=SITE))
         session.flush()

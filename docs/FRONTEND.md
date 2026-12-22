@@ -22,11 +22,11 @@ Both are read by the dashboard server's own process. It does not read the reposi
 ```mermaid
 flowchart LR
   Page[Page in the browser] -->|/api/*, encrypted cookie| Server[Dashboard server]
-  Server -->|Bearer token| API[FastAPI]
+  Server -->|Session| API[FastAPI]
   API -->|events, JSON, screenshots| Server --> Page
 ```
 
-- The browser never holds the API token. Signing in checks it against `GET /me`, then stores it in an AES-256-GCM encrypted, `HttpOnly`, `SameSite=Strict` cookie for 12 hours. Cookies ignore ports, so on localhost the site under test receives the cookie too. Encryption is what keeps the token from it.
+- The browser never holds the session. Signing in with email and password answers with one, which the dashboard server stores in an AES-256-GCM encrypted, `HttpOnly`, `SameSite=Strict` cookie for 7 days. Cookies ignore ports, so on localhost the site under test receives the cookie too. Encryption is what keeps the token from it.
 - `/api/*` and server functions refuse requests that come from another origin, including other ports on localhost.
 - The production server sends a content security policy with a fresh nonce for every page, plus `nosniff`, `X-Frame-Options: DENY` and a same-origin referrer policy.
 - The API remains the only place that decides who may see or do what. The dashboard only hides what would be refused.
@@ -62,11 +62,11 @@ The visual language follows TestSprite's public site in spirit: paper white, nea
 
 Against the Docker backend, with the production build unless noted:
 
-- Sign in, wrong token, sign out, and return to the requested page.
+- First setup, sign in, wrong password, sign out, and return to the requested page.
 - A live run with steady progress, then pause, resume and stop (development server).
 - Findings with evidence, severity review, report downloads, test data, activity.
 - Projects: add, rename, delete. Documents and saved logins: add and remove.
-- People: add, replace token, remove. A person sees none of the operator's projects, and loses access as soon as they are removed.
+- People: add, new password link, remove. A person sees none of the operator's projects, and loses access as soon as they are removed.
 - Approvals: reject a draft. Light and dark themes, 1440 and 390 pixels wide, and axe-core rules on every page.
 
 Added and checked the same way until 2026-12-17: saved tests, suites, environments, schedules, notifications, requirements, source code, map, workspaces, evidence, the six kinds of run, Test suites, Integrations and the system state.

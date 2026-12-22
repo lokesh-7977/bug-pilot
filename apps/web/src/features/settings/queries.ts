@@ -12,6 +12,11 @@ export const usersQuery = queryOptions({
   queryFn: () => unwrap(api.GET("/users")),
 });
 
+export const toolTokensQuery = queryOptions({
+  queryKey: ["me", "tokens"],
+  queryFn: () => unwrap(api.GET("/me/tokens")),
+});
+
 /** Takes about two seconds, because the workers are asked. */
 export const systemStatusQuery = queryOptions({
   queryKey: ["system-status"],

@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { meQuery } from "~/features/auth/queries";
+import { AccountPanel } from "~/features/settings/account-panel";
 import { AuditLogPanel } from "~/features/settings/audit-log-panel";
 import { capabilitiesQuery } from "~/features/settings/queries";
 import { SetupPanel } from "~/features/settings/setup-panel";
@@ -14,6 +15,7 @@ import { TabBar, tabStyle } from "~/shared/ui/tabs";
 
 const TABS = {
   setup: "Setup",
+  account: "Your account",
   workspaces: "Workspaces",
   people: "People",
   log: "Audit log",
@@ -69,6 +71,7 @@ function SettingsPage() {
         </TabBar>
       )}
       {tab === "setup" && <SetupPanel />}
+      {tab === "account" && <AccountPanel />}
       {tab === "people" && <UsersPanel />}
       {tab === "workspaces" && (
         <WorkspacesPanel
