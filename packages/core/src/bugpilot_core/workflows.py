@@ -2,7 +2,10 @@
 
 A run has a queue of workflows and works on exactly one at a time. Every planned test is a row in a
 value table. A workflow may only be left through `gate`, which makes sure that each row has an
-outcome, each suspected defect was looked at again, and what stays behind is written down."""
+outcome, each suspected defect was looked at again, and what stays behind is written down.
+
+A workflow that began runs all of its tests. When they cannot all be run, `unfinished` is set and
+the run does not start another one, unless the person who started it chose otherwise."""
 import re
 from collections import Counter
 
@@ -107,6 +110,11 @@ def link(workflows: list[dict], forms: list[FormInfo]) -> None:
             if (first and field.required and first != item["id"] and first not in item["depends_on"]
                     and item["id"] not in needs.get(first, [])):
                 item["depends_on"].append(first)
+
+
+def stuck(workflows: list[dict]) -> dict | None:
+    """A workflow that began and could not be finished."""
+    return next((item for item in workflows if item.get("unfinished")), None)
 
 
 def following(workflows: list[dict]) -> dict | None:

@@ -5404,7 +5404,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status?: "queued" | "running" | "pause_requested" | "paused" | "cancel_requested" | "cancelled" | "completed" | "completed_read_only" | "budget_exhausted" | "interrupted" | "failed";
+            status?: "queued" | "running" | "pause_requested" | "paused" | "cancel_requested" | "cancelled" | "completed" | "completed_read_only" | "budget_exhausted" | "flow_unfinished" | "interrupted" | "failed";
             /** Error */
             error?: string | null;
             /** Stop */
@@ -5477,6 +5477,8 @@ export interface components {
             authorize_synthetic_submissions: boolean;
             /** Whole Site */
             whole_site?: boolean;
+            /** Continue After Unfinished */
+            continue_after_unfinished?: boolean;
             /** Audits */
             audits?: ("runtime" | "links" | "accessibility" | "responsive" | "controls" | "performance" | "inputs")[];
             /** Explore Controls */
@@ -5508,7 +5510,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "queued" | "running" | "pause_requested" | "paused" | "cancel_requested" | "cancelled" | "completed" | "completed_read_only" | "budget_exhausted" | "interrupted" | "failed";
+            status: "queued" | "running" | "pause_requested" | "paused" | "cancel_requested" | "cancelled" | "completed" | "completed_read_only" | "budget_exhausted" | "flow_unfinished" | "interrupted" | "failed";
             /** Objective */
             objective: string;
             /**
@@ -7032,7 +7034,7 @@ export interface operations {
         parameters: {
             query?: {
                 project_id?: string | null;
-                status?: ("queued" | "running" | "pause_requested" | "paused" | "cancel_requested" | "cancelled" | "completed" | "completed_read_only" | "budget_exhausted" | "interrupted" | "failed") | null;
+                status?: ("queued" | "running" | "pause_requested" | "paused" | "cancel_requested" | "cancelled" | "completed" | "completed_read_only" | "budget_exhausted" | "flow_unfinished" | "interrupted" | "failed") | null;
                 before?: string | null;
                 limit?: number;
             };

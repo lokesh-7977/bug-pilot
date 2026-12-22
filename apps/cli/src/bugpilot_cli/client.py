@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 
 ENDED = {"completed", "completed_read_only", "failed", "cancelled", "interrupted",
-         "budget_exhausted"}
+         "budget_exhausted", "flow_unfinished"}
 ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f-]{27}$")
 
 

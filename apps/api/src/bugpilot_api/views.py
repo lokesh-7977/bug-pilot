@@ -27,7 +27,8 @@ ScenarioStatus = Literal[
 ]
 RunStatus = Literal[
     "queued", "running", "pause_requested", "paused", "cancel_requested", "cancelled",
-    "completed", "completed_read_only", "budget_exhausted", "interrupted", "failed",
+    "completed", "completed_read_only", "budget_exhausted", "flow_unfinished", "interrupted",
+    "failed",
 ]
 
 

@@ -126,6 +126,47 @@ async def test_every_page_field_and_form_is_used(shop, tmp_path):
         report["scenario_results"])
 
 
+class Vanishing:
+    """A form that is gone as soon as it was sent once."""
+    def __init__(self, calls):
+        self.calls = calls
+
+    def __str__(self):
+        form = "" if ("POST", "/save-nickname") in self.calls else """
+<form onsubmit="event.preventDefault(); send('/save-nickname', nick.value)"><label>Nickname
+<input id="nick" required maxlength="20"></label><button>Create nickname</button></form>"""
+        return form + '<a href="/orders">Orders</a>'
+
+
+async def vanishing_run(url, tmp_path, **more):
+    events = []
+    report = await run_agent(
+        "vanishing", url,
+        RunRequest(project_id="p", objective="Test everything", whole_site=True,
+                   authorize_synthetic_submissions=True, audits=["runtime"],
+                   budget=Budget(max_tools=2000, max_seconds=200, max_pages=10, max_scenarios=40), **more),
+        Settings(trusted_local_mode=True, allowed_origins=url, artifact_dir=tmp_path),
+        lambda kind, body: events.append((kind, body)))
+    return report, [body["workflow"]["name"] for kind, body in events if kind == "workflow_started"]
+
+
+@pytest.mark.parametrize("go_on", [False, True])
+async def test_the_next_flow_starts_only_when_the_one_before_is_finished(
+        shop, tmp_path, monkeypatch, go_on):
+    url, calls = shop
+    monkeypatch.setitem(PAGES, "/", Vanishing(calls))
+    report, started = await vanishing_run(url, tmp_path, continue_after_unfinished=go_on)
+    flows = {item["name"]: item for item in report["workflows"]}
+    assert started[0] == "Create nickname" and flows["Create nickname"]["unfinished"]
+    if go_on:
+        assert report["status"] == "completed", report["error"]
+        assert {"Create order", "Page quality checks"} <= set(started)
+        assert flows["Create order"]["counts"].get("skipped", 0) == 0
+    else:
+        assert started == ["Create nickname"] and report["status"] == "flow_unfinished"
+        assert "“Create nickname”" in report["error"] and "could not be used" in report["error"]
+
+
 def test_whole_site_needs_permission():
     with pytest.raises(ValidationError, match="permission"):
         RunRequest(project_id="p", objective="Test everything", whole_site=True)

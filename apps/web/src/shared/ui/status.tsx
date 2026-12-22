@@ -41,6 +41,11 @@ const LOOKS: Record<string, Look> = {
     label: "Stopped at its limit",
     icon: TriangleAlert,
   },
+  flow_unfinished: {
+    tone: "blocked",
+    label: "Stopped at a flow",
+    icon: TriangleAlert,
+  },
   interrupted: { tone: "blocked", label: "Interrupted", icon: TriangleAlert },
   failed: { tone: "fail", label: "Failed", icon: X },
   tests_failed: { tone: "fail", label: "Tests failed", icon: X },

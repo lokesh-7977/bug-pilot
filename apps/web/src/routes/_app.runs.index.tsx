@@ -17,6 +17,7 @@ const STATUSES = [
   "completed",
   "completed_read_only",
   "budget_exhausted",
+  "flow_unfinished",
   "interrupted",
   "failed",
   "cancelled",

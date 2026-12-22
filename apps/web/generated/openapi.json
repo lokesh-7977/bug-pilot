@@ -1086,6 +1086,7 @@
                     "completed",
                     "completed_read_only",
                     "budget_exhausted",
+                    "flow_unfinished",
                     "interrupted",
                     "failed"
                   ],
@@ -15929,6 +15930,7 @@
               "completed",
               "completed_read_only",
               "budget_exhausted",
+              "flow_unfinished",
               "interrupted",
               "failed"
             ],
@@ -16129,6 +16131,10 @@
             "type": "boolean",
             "title": "Whole Site"
           },
+          "continue_after_unfinished": {
+            "type": "boolean",
+            "title": "Continue After Unfinished"
+          },
           "audits": {
             "items": {
               "type": "string",
@@ -16218,6 +16224,7 @@
               "completed",
               "completed_read_only",
               "budget_exhausted",
+              "flow_unfinished",
               "interrupted",
               "failed"
             ],

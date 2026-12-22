@@ -48,6 +48,7 @@ const Form = z
     login: z.string(),
     ask: z.boolean(),
     trace: z.boolean(),
+    goOn: z.boolean(),
     skip: z.string().superRefine((value, context) => {
       const wrong = linesOf(value).find((line) => !/^\/\S+$/.test(line));
       if (wrong)
@@ -105,6 +106,7 @@ const requestFrom = (
   credential_reference: value.login || null,
   ask_sign_in: value.ask,
   capture_trace: value.trace,
+  continue_after_unfinished: value.goOn,
   exclude_paths: linesOf(value.skip),
   concurrency: Number(value.browsers),
   // The API fills in every limit that is not sent.
@@ -145,6 +147,7 @@ export function NewRunForm({
       login: "",
       ask: setup.saved_sessions,
       trace: false,
+      goOn: false,
       skip: "",
       browsers: "2",
       ...(whole ? WHOLE_SITE : { seconds: 300, pages: 8, tests: 8 }),
@@ -415,6 +418,14 @@ export function NewRunForm({
               hint="Finds pages and forms that are hidden at first. Nothing is sent while looking."
               {...register("explore")}
             />
+            {mode === "forms" && (
+              <Choice
+                kind="checkbox"
+                label="Go on when a flow cannot be finished"
+                hint="Flows are tested one at a time, each to its end. Without this, the run stops at a flow that it cannot finish."
+                {...register("goOn")}
+              />
+            )}
             <Choice
               kind="checkbox"
               label="Record repeat checks"

@@ -12,6 +12,8 @@ Where things are in the dashboard, and what happens at each step.
 
 Later scans start with **New run**. Choosing **Custom** adds checks, limits, a login, recordings and paths to skip.
 
+A full website test works on one flow at a time. When a flow cannot be finished, the run stops there, shows **Stopped at a flow** and says why. Tick **Go on when a flow cannot be finished** to test the others anyway.
+
 While a run works, its **Live** tab shows BugPilot's browser. Pictures are not kept.
 
 **Ask me to sign in when the site needs it** is on by default. If the first page is a login, the run waits up to 5 minutes (90 seconds if the site only offers a login). The person clicks and types in the live browser, ticks boxes there, and presses **I am signed in**. BugPilot opens the site again with that login to see that it works, and then tests the pages behind it. The login is deleted when the run ends, unless **Keep this login for later runs** is ticked. If nobody signs in, the run goes on as a visitor and says so.

@@ -834,7 +834,7 @@ def test_api_for_hooks_inputs_and_again(tmp_path, monkeypatch, database_url):
     run = client.post("/test-runs", json={"project_id": project}).json()["run_id"]
     assert client.post(f"/runs/{run}/again", json={}).status_code == 409
     # People repeat most of all the runs that did not get to their end.
-    for status in ("failed", "cancelled", "budget_exhausted"):
+    for status in ("failed", "cancelled", "flow_unfinished", "budget_exhausted"):
         with store.session.begin() as session:
             session.get(Run, run).status = status
         assert client.post(f"/runs/{run}/again", json={}).status_code == 201, status

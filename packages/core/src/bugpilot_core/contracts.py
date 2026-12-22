@@ -50,6 +50,9 @@ class RunRequest(StrictModel):
     # Open every page, use every field and button, and test every form, in a fixed order and
     # without a model. Pages and forms that differ only in their record are sampled.
     whole_site: bool = Field(default_factory=lambda: False)
+    # Flows are tested one after the other, each to its end. When one cannot be finished, the run
+    # stops there. With this it goes on with the next one.
+    continue_after_unfinished: bool = Field(default_factory=lambda: False)
     # Deterministic, model-free page checks. They only use budget left after scenarios.
     audits: list[AuditCheck] = Field(default_factory=lambda: list(ALL_AUDITS), max_length=6)
     # Open tabs, menus, dialogs and disclosures during discovery. Non-GET requests are blocked

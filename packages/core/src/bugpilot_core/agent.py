@@ -40,13 +40,10 @@ from bugpilot_core.sessions import load_storage_state
 
 NOT_EXECUTED = {"stale", "blocked", "uncertain"}
 # When testing a whole site: tests for each form, and the share of the budget after which no new
-# form test starts, so that the page checks are done as well.
+# form or search begins, so that the page checks are done as well. One that began is finished.
 WHOLE_PER_FORM, FORMS_UNTIL = 12, 0.65
-# One workflow gets an equal share of the time that is left for forms and searches, within these
-# limits in seconds. So a single slow form cannot use up the run.
-LEAST_SHARE, LARGEST_SHARE = 60, 420
 MAX_SEARCHES = 12
-SHARE_USED = "The share of the time for this workflow was used up"
+STOPPED = "Stopped at the flow"
 
 
 def _terms(value: str | None) -> set[str]:
@@ -250,33 +247,6 @@ async def run_agent(
             queue = [item for item in queue if item["status"] != "waiting"] + order
         return queue
 
-    def continued(state: State) -> list[dict]:
-        """Time is left after every workflow had its share, so the tests left out get a second go."""
-        before = {item.get("continues") for item in state["workflows"]}
-        rest = []
-        for item in state["workflows"]:
-            if not whole or item["reason"] != SHARE_USED or item["id"] in before:
-                continue
-            name = item["name"].removesuffix(", remaining tests")
-            rest.append(flow.workflow(
-                len(state["workflows"]) + len(rest) + 1, item["kind"], f"{name}, remaining tests",
-                item["page_url"], f"The tests that did not fit into the first part of “{name}”",
-                ref=item["ref"], continues=item["id"], omitted={
-                    **(item.get("omitted") or {}), **{
-                        entry["category"]: f"Tested in “{item['name']}” before"
-                        for entry in rows_of(state, item)}}))
-        return rest
-
-    def executed_before(state: State, item: dict) -> set[str]:
-        """Names of the tests that earlier parts of the same workflow finished."""
-        done: set[str] = set()
-        while first := next((other for other in state["workflows"]
-                             if other["id"] == item.get("continues")), None):
-            done |= {entry["id"].split(":", 1)[1] for entry in rows_of(state, first)
-                     if entry["status"] != "skipped"}
-            item = first
-        return done
-
     def publish(state: State, item: dict, rows: list[dict]) -> dict:
         """The gate. The report is stored before anything else starts, or the run ends here."""
         flow.gate(item, rows, state["findings"])
@@ -310,15 +280,6 @@ async def run_agent(
                 "coverage": flow.coverage(item, [])}, [])
             state.update(patch)  # type: ignore[typeddict-item]
         return patch
-
-    def share_of_time(state: State) -> float:
-        left = budget.max_seconds * FORMS_UNTIL - meter.elapsed
-        waiting = sum(item["status"] == "waiting" for item in state["workflows"])
-        # Pages that were not opened yet will have forms too, about as many as the others.
-        pages = len(state["looking"].get("queue", [])) if state["looking"] else 0
-        rate = len(state["workflows"]) / max(1, len(state["pages"]))
-        share = left / max(1.0, waiting + min(pages, budget.max_pages) * rate)
-        return min(max(share, LEAST_SHARE), LARGEST_SHARE)
 
     def next_in_order(rows: list[dict], state: State) -> tuple[str | None, str]:
         """The next test of this form, or why the rest of them would be useless."""
@@ -480,8 +441,6 @@ async def run_agent(
                     planned = [entry for entry in rows if entry["status"] == "planned"]
                     if not planned:
                         return close_with("")
-                    if meter.elapsed - current["began"] > current["share"]:
-                        return close_with(SHARE_USED)
                     if len(state["completed"]) >= budget.max_scenarios:
                         return close_with("The limit of tests for this run was reached")
                     if current["kind"] == "search":
@@ -489,23 +448,25 @@ async def run_agent(
                     if whole:
                         chosen, reason = next_in_order(rows, state)
                         if chosen is None:
-                            return close_with(reason)
+                            return {**close_with(reason), "workflows": replaced(
+                                state["workflows"], {**current, "unfinished": True})}
                         return choose(chosen, next(entry["title"] for entry in planned
                                                    if entry["id"].endswith(f":{chosen}")))
                     return await choose_with_model(state, current, planned)
 
                 def choose_workflow(state: State) -> dict:
                     """One after the other. Looking around goes on when nothing waits any more."""
+                    stuck = flow.stuck(state["workflows"])
+                    if stuck and not request.continue_after_unfinished:
+                        return {"selected": None, "step": "end", "stop":
+                                f"{STOPPED} “{stuck['name']}”, because it could not be finished: "
+                                f"{stuck['reason']}. No other flow was started"}
                     item = flow.following(state["workflows"])
                     used_up = whole and meter.spent(FORMS_UNTIL)
                     if item and not used_up and len(state["completed"]) < budget.max_scenarios:
                         return {"selected": None, "step": "begin", "active": item["id"]}
                     if item is None and state["looking"]:
                         return {"selected": None, "step": "look_further", "stop": "look_further"}
-                    if item is None and not used_up and (rest := continued(state)):
-                        emit("workflows", {"workflows": rest})
-                        return {"selected": None, "step": "begin", "active": rest[0]["id"],
-                                "workflows": [*state["workflows"], *rest]}
                     reason = ("Every form that can be used was tested" if item is None else
                               "The time for forms is used up" if used_up else
                               "Scenarios complete or scenario limit reached")
@@ -516,13 +477,10 @@ async def run_agent(
                     item = active(state)
                     assert item
                     item = {**item, "status": "running", "began": meter.elapsed,
-                            "share": share_of_time(state) if whole else budget.max_seconds,
                             "cost_before": float(meter.cost)}
                     reason, way = "", await go_to(item) if whole else None
                     if item["kind"] == "search":
                         reason, rows, item = await begin_search(item)
-                        done = executed_before(state, item)
-                        rows = [entry for entry in rows if entry["id"].split(":", 1)[1] not in done]
                     else:
                         form = FormInfo.model_validate(next(
                             form for form in state["forms"] if form["index"] == item["ref"]))
@@ -568,8 +526,7 @@ async def run_agent(
                         else f"{check.value[:40]}… ({len(check.value)} characters)",
                         preconditions=f"Open {item['page_url']}", expected=check.expected,
                         oracle=tests.oracle(check)) for check in tests.checks] if not reason else []
-                    return reason, rows, {
-                        **item, "omitted": {**tests.omitted, **(item.get("omitted") or {})}}
+                    return reason, rows, {**item, "omitted": tests.omitted}
 
                 async def execute_search(state: State, item: dict):
                     entry = next(entry for entry in state["cases"] if entry["id"] == state["selected"])
@@ -1184,6 +1141,8 @@ async def run_agent(
                                                "Consecutive failure limit")):
                     # Partial results are kept, but the planned testing did not finish.
                     status, error = "failed", state["stop"]
+                elif state["stop"].startswith(STOPPED):
+                    status, error = "flow_unfinished", state["stop"]
                 elif "budget" in state["stop"].lower():
                     status, error = "budget_exhausted", state["stop"]
     except (BudgetExceeded, TimeoutError) as exc:
